@@ -13,6 +13,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(heaters): fix h7131 heater auto mode, fan tile and level slider in home (#1408) (@zmanuel1234)
 - feat(lights): support Tap-to-Run scenes and stable input IDs in scene selector (#1407) (@ethanjnrg)
 - chore(deps): dependency updates
+- feat(ui): add Scene Picker tab with live LAN preview and scene allowlist (#1412)
 
 ## v11.41.0 (2026-11-22)
 
