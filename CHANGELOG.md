@@ -14,6 +14,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(lights): support Tap-to-Run scenes and stable input IDs in scene selector (#1407) (@ethanjnrg)
 - feat(humidifiers): add an optional auto mode switch for the h7145 and its family (#1414)
 - feat(humidifiers): allow mist level 9 on the h7143, h7145, h7148 and h7149 (#1414)
+- chore(deps): dependency updates
 
 ## v11.41.0 (2026-11-22)
 
