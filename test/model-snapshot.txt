@@ -4611,13 +4611,13 @@ H7142 (humidifier)
 
 H7143 (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 
 H7145 (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 
@@ -4629,25 +4629,25 @@ H7146 (humidifier)
 
 H7147 (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 
 H7148 (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 
 H7149 (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 
 H714E (humidifier)
   handler: deviceHumidifierH7143
-  service: Fan
+  service: Fan *primary
     On
     RotationSpeed  [maxValue=8, minStep=1, minValue=0, unit="unitless"]
 

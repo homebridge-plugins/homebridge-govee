@@ -1355,6 +1355,14 @@
               "condition": {
                 "functionBody": "return (model.humidifierDevices && model.humidifierDevices[arrayIndices] && model.humidifierDevices[arrayIndices].deviceId && model.humidifierDevices[arrayIndices].deviceId.length === 23);"
               }
+            },
+            "showAutoMode": {
+              "title": "Show Auto Mode Switch",
+              "type": "boolean",
+              "description": "If true, an extra switch puts the humidifier into auto mode. Setting a mist level turns it off again. Currently for the H7143, H7145, H7147, H7148, H7149 and H714E.",
+              "condition": {
+                "functionBody": "return (model.humidifierDevices && model.humidifierDevices[arrayIndices] && model.humidifierDevices[arrayIndices].deviceId && model.humidifierDevices[arrayIndices].deviceId.length === 23 && !model.humidifierDevices[arrayIndices].ignoreDevice);"
+              }
             }
           }
         }
@@ -1813,7 +1821,8 @@
           "items": [
             "humidifierDevices[].label",
             "humidifierDevices[].deviceId",
-            "humidifierDevices[].ignoreDevice"
+            "humidifierDevices[].ignoreDevice",
+            "humidifierDevices[].showAutoMode"
           ]
         }
       ]
