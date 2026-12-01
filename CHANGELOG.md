@@ -13,6 +13,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(heaters): fix h7131 heater auto mode, fan tile and level slider in home (#1408) (@zmanuel1234)
 - feat(lights): support Tap-to-Run scenes and stable input IDs in scene selector (#1407) (@ethanjnrg)
 - feat(humidifiers): add an optional auto mode switch for the h7145 and its family (#1414)
+- feat(humidifiers): allow mist level 9 on the h7143, h7145, h7148 and h7149 (#1414)
 
 ## v11.41.0 (2026-11-22)
 
