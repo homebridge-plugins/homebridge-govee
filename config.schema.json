@@ -44,6 +44,14 @@
           "functionBody": "return ((model.username && model.password) || model.apiKey);"
         }
       },
+      "tapToRunSwitches": {
+        "type": "boolean",
+        "title": "Tap-to-Run Switches",
+        "description": "Create a HomeKit switch accessory for each user-created Govee Tap-to-Run with scene/DIY/music commands, firing all target lights over LAN/AWS. Requires your Govee account login.",
+        "condition": {
+          "functionBody": "return Boolean(model.username && model.password);"
+        }
+      },
       "httpRefreshTime": {
         "title": "HTTP Refresh Interval",
         "type": "integer",
@@ -1607,6 +1615,7 @@
       "expandable": true,
       "items": [
         "ignoreMatter",
+        "tapToRunSwitches",
         "disableDeviceLogging",
         "httpRefreshTime",
         "awsDisable",
