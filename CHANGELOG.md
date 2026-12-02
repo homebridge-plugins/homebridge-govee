@@ -18,6 +18,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(leak): take a leak sensor's online state from the record the govee app uses (#1421)
 - chore(deps): dependency updates
 - feat(lights): add sceneSelectorScenes allowlist to curate scene selector inputs (#1419) (@ethanjnrg)
+- feat(ui): add Scene Picker tab with shared HTTP client and server-side LAN preview (#1420) (@ethanjnrg)
 
 ## v11.41.0 (2026-11-22)
 
