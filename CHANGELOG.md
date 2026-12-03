@@ -15,6 +15,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(humidifiers): add an optional auto mode switch for the h7145 and its family (#1414)
 - feat(humidifiers): allow mist level 9 on the h7143, h7145, h7148 and h7149 (#1414)
 - feat(lights): add optional Tap-to-Run switch accessories (#1413) (@ethanjnrg)
+- fix(leak): take a leak sensor's online state from the record the govee app uses (#1421)
 
 ## v11.41.0 (2026-11-22)
 
