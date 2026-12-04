@@ -1017,6 +1017,17 @@
               "condition": {
                 "functionBody": "return (model.lightDevices && model.lightDevices[arrayIndices] && model.lightDevices[arrayIndices].deviceId && model.lightDevices[arrayIndices].deviceId.length === 23 && !['switch'].includes(model.lightDevices[arrayIndices].showAs) && !model.lightDevices[arrayIndices].ignoreDevice);"
               }
+            },
+            "sceneSelectorScenes": {
+              "title": "Scene Selector: Selected Scenes",
+              "type": "array",
+              "description": "Optional allowlist of preset or Tap-to-Run scene names to expose in the Scene Selector (leave empty to include all scenes). Personal snapshots and DIY scenes are always kept.",
+              "items": {
+                "type": "string"
+              },
+              "condition": {
+                "functionBody": "return (model.lightDevices && model.lightDevices[arrayIndices] && model.lightDevices[arrayIndices].deviceId && model.lightDevices[arrayIndices].deviceId.length === 23 && !['switch'].includes(model.lightDevices[arrayIndices].showAs) && !model.lightDevices[arrayIndices].ignoreDevice);"
+              }
             }
           }
         }
@@ -1657,6 +1668,7 @@
             "lightDevices[].sceneSelectorSnapshots",
             "lightDevices[].sceneSelectorDiy",
             "lightDevices[].sceneSelectorTapToRun",
+            "lightDevices[].sceneSelectorScenes",
             {
               "expandable": true,
               "title": "Custom Scenes/Modes",
