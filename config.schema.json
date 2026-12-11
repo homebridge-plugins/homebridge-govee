@@ -1018,10 +1018,18 @@
                 "functionBody": "return (model.lightDevices && model.lightDevices[arrayIndices] && model.lightDevices[arrayIndices].deviceId && model.lightDevices[arrayIndices].deviceId.length === 23 && !['switch'].includes(model.lightDevices[arrayIndices].showAs) && !model.lightDevices[arrayIndices].ignoreDevice);"
               }
             },
+            "sceneSelectorVideoModes": {
+              "title": "Scene Selector: TV Sync / Video Modes",
+              "type": "boolean",
+              "description": "Offer Movie and Game TV Sync modes (Smooth, Solid, Vivid) in the scene selector dropdown. Currently supported on H2A41 over AWS (requires your Govee account login), and can be enabled on its own without preset scenes or a Govee API key. Disclaimer: choosing a TV Sync mode sends fixed captured settings and may reset custom Video saturation, relative brightness, or white balance configured in the Govee app.",
+              "condition": {
+                "functionBody": "return (model.lightDevices && model.lightDevices[arrayIndices] && model.lightDevices[arrayIndices].deviceId && model.lightDevices[arrayIndices].deviceId.length === 23 && !['switch'].includes(model.lightDevices[arrayIndices].showAs) && !model.lightDevices[arrayIndices].ignoreDevice);"
+              }
+            },
             "sceneSelectorScenes": {
               "title": "Scene Selector: Selected Scenes",
               "type": "array",
-              "description": "Optional allowlist of preset or Tap-to-Run scene names to expose in the Scene Selector (leave empty to include all scenes). Personal snapshots and DIY scenes are always kept.",
+              "description": "Optional allowlist of preset or Tap-to-Run scene names to expose in the Scene Selector (leave empty to include all scenes). Personal snapshots, DIY scenes, and TV Sync modes are not filtered by this list.",
               "items": {
                 "type": "string"
               },
@@ -1668,6 +1676,7 @@
             "lightDevices[].sceneSelectorSnapshots",
             "lightDevices[].sceneSelectorDiy",
             "lightDevices[].sceneSelectorTapToRun",
+            "lightDevices[].sceneSelectorVideoModes",
             "lightDevices[].sceneSelectorScenes",
             {
               "expandable": true,
