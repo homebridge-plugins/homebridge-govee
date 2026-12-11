@@ -928,8 +928,6 @@ H5310 (sensorThermo)
   handler: deviceSensorThermo
   service: Battery
     BatteryLevel
-  service: HumiditySensor
-    CurrentRelativeHumidity
   service: TemperatureSensor *primary
     CurrentTemperature
 
