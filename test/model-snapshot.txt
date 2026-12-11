@@ -933,6 +933,8 @@ H5310 (sensorThermo)
 
 H5610 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5830 (sensorLeak)
   handler: deviceSensorLeak
