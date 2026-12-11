@@ -25,6 +25,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(sensors): show the probe temperatures of the h5191, h5192, h5194, h5196, h5198, h5199 (#1425)
 - chore(deps): dependency updates
 - feat(lights): support sceneType 1 and Sunrise in scene selector (#1426) (@ethanjnrg)
+- feat: add a passwordFile setting to read the govee password from a file (#1422) (@zmanuel1234)
 
 ## v11.41.0 (2026-11-22)
 
