@@ -18,6 +18,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(leak): take a leak sensor's online state from the record the govee app uses (#1421)
 - feat(lights): add sceneSelectorScenes allowlist to curate scene selector inputs (#1419) (@ethanjnrg)
 - fix(sensors): drop the humidity tile from the h5310 pool thermometer, it has none (#1423)
+- fix(sensors): accept a 47 character device id for a thermometer in the settings (#1423)
 
 ## v11.41.0 (2026-11-22)
 
