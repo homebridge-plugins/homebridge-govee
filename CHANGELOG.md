@@ -20,6 +20,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(sensors): drop the humidity tile from the h5310 pool thermometer, it has none (#1423)
 - fix(sensors): accept a 47 character device id for a thermometer in the settings (#1423)
 - fix(leak): stop reporting the openapi online state a leak sensor ignores as unrecognised (#1421)
+- feat(sensors): show the h5610 meat thermometer's probe temperatures from its broadcast (#1425)
 
 ## v11.41.0 (2026-11-22)
 
