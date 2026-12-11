@@ -29,6 +29,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(ui): stop ticking a scene in the scene picker failing with initialFlags is not defined
 - fix(ui): make the scene picker match the homebridge ui and fit on a phone
 - chore(deps): dependency updates
+- feat(ui): add per-device AWS LAN Control toggle button for lights
 
 ## v11.41.0 (2026-11-22)
 

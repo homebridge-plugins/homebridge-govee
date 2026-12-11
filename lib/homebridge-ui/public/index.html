@@ -183,6 +183,18 @@
           </button>
         </div>
       </li>
+      <li class="list-group-item" id="lanControlActionItem" style="display: none;">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="pr-2">
+            <div id="lanControlTitle">Turn On LAN Control</div>
+            <div class="text-muted action-desc" id="lanControlText">Enable LAN Control on this light via AWS (opens local UDP control on your network).</div>
+            <div class="action-desc mt-1" id="lanControlStatus" style="display: none;"></div>
+          </div>
+          <button type="button" class="btn btn-primary m-0 ml-3 py-1 text-nowrap" id="lanControlBtn" aria-label="Toggle LAN Control via AWS">
+            Turn On
+          </button>
+        </div>
+      </li>
     </ul>
     <table class="table w-100 mt-0" id="deviceTable" style="display: none;">
       <thead>
@@ -566,6 +578,105 @@
         }
       })
 
+      let lanControlMap = new Map()
+      const lanControlNotes = new Map()
+      const lanControlAcked = new Map()
+      let lanControlBusy = false
+
+      const setLanControlAction = (acc) => {
+        const item = document.getElementById('lanControlActionItem')
+        const title = document.getElementById('lanControlTitle')
+        const text = document.getElementById('lanControlText')
+        const status = document.getElementById('lanControlStatus')
+        const btn = document.getElementById('lanControlBtn')
+        const ctx = acc?.context || {}
+        const info = lanControlMap.get(ctx.gvDeviceId)
+        const isLanOn = lanControlAcked.has(ctx.gvDeviceId)
+          ? Boolean(lanControlAcked.get(ctx.gvDeviceId))
+          : Boolean(ctx.useLanControl)
+        if (!info?.canToggleLan || (!isLanOn && info.lanDisable)) {
+          item.style.display = 'none'
+          return
+        }
+        const note = lanControlNotes.get(ctx.gvDeviceId)
+        title.textContent = isLanOn ? 'Turn Off LAN Control' : 'Turn On LAN Control'
+        text.textContent = isLanOn
+          ? 'Disable LAN Control on this light via AWS.'
+          : 'Enable LAN Control on this light via AWS (opens local UDP control on your network).'
+        btn.textContent = lanControlBusy ? '...' : (isLanOn ? 'Turn Off' : 'Turn On')
+        btn.dataset.enable = isLanOn ? 'no' : 'yes'
+        btn.disabled = lanControlBusy || Boolean(note?.unsupported)
+        if (note?.message) {
+          status.textContent = note.message
+          status.style.display = 'block'
+        } else {
+          status.textContent = ''
+          status.style.display = 'none'
+        }
+        item.style.display = 'block'
+      }
+
+      document.getElementById('lanControlBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('lanControlBtn')
+        const selectedId = document.getElementById('deviceSelect').value
+        const acc = pickerAccessories.find(x => x.context.gvDeviceId === selectedId)
+        if (!acc || btn.disabled || lanControlBusy) {
+          return
+        }
+        const enable = btn.dataset.enable === 'yes'
+        lanControlBusy = true
+        btn.disabled = true
+        btn.textContent = '...'
+        try {
+          const res = await homebridge.request('/setLanControl', { deviceId: selectedId, enable })
+          const outcome = res?.outcome || 'unsupported'
+          const message = res?.message || 'Unexpected response from device.'
+          if (outcome === 'enabled') {
+            lanControlAcked.set(selectedId, true)
+            lanControlNotes.set(selectedId, { message, unsupported: false })
+            homebridge.toast.success(message, 'LAN Control')
+          } else if (outcome === 'disabled') {
+            lanControlAcked.set(selectedId, false)
+            acc.context.hasLanControl = false
+            acc.context.useLanControl = false
+            delete acc.context.ipAddress
+            lanControlNotes.set(selectedId, { message, unsupported: false })
+            homebridge.toast.info(message, 'LAN Control')
+          } else if (outcome === 'disable_failed') {
+            lanControlAcked.set(selectedId, true)
+            lanControlNotes.set(selectedId, { message, unsupported: false })
+            homebridge.toast.error(message, 'LAN Control')
+          } else if (outcome === 'firmware_disallowed' || outcome === 'unsupported') {
+            lanControlNotes.set(selectedId, { message, unsupported: true })
+            homebridge.toast.warning(message, 'LAN Control')
+          } else {
+            lanControlNotes.set(selectedId, { message, unsupported: false })
+            homebridge.toast.error(message, 'LAN Control')
+          }
+          if (document.getElementById('deviceSelect').value === selectedId) {
+            if (outcome === 'disabled') {
+              document.getElementById('lan_supported').innerHTML = 'No'
+              document.getElementById('lan_enabled').innerHTML = 'No'
+              document.getElementById('row_lan_enabled').style.display = 'none'
+              document.getElementById('row_ip_address').style.display = 'none'
+            }
+          }
+        } catch (err) {
+          const message = err?.message || 'Could not update LAN Control.'
+          if (err?.status !== 409) {
+            lanControlNotes.set(selectedId, { message, unsupported: false })
+          }
+          homebridge.toast.error(message, 'LAN Control')
+        } finally {
+          lanControlBusy = false
+          const currentId = document.getElementById('deviceSelect').value
+          const currentAcc = pickerAccessories.find(x => x.context.gvDeviceId === currentId)
+          if (currentAcc) {
+            setLanControlAction(currentAcc)
+          }
+        }
+      })
+
       document.getElementById('addAllBtn').addEventListener('click', async () => {
         try {
           const blocks = await getConfigBlocks()
@@ -701,6 +812,14 @@
             pickerModelMap = {}
           }
         }
+        try {
+          const sceneLights = await homebridge.request('/getSceneLights')
+          lanControlMap = new Map(
+            (Array.isArray(sceneLights) ? sceneLights : []).map(l => [l.deviceId, l]),
+          )
+        } catch {
+          lanControlMap = new Map()
+        }
         // Build connection overview
         if (cachedAccessories.length > 0) {
           const counts = { lan: 0, aws: 0, openapi: 0, ble: 0 }
@@ -824,6 +943,7 @@
           const configEntry = findInConfig(configBlocks[0], context.gvDeviceId)
           setConfigButton(!!configEntry)
           setHideControl(!!(configEntry && configBlocks[0][configEntry.key][configEntry.index].ignoreDevice))
+          setLanControlAction(thisAcc)
           document.getElementById('configActionList').style.display = 'block'
           homebridge.hideSpinner()
         }
