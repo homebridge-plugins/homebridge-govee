@@ -648,4 +648,206 @@ describe('platform LAN scene selector wiring', () => {
     expect(logs.some(line => line.includes('[AWS]') && line.includes('M2ABAQAAAAAAAAAAAAAAAAAAAFM='))).toBe(true)
     expect(logs.some(line => line.includes('[BLE]') && line.includes('MwUEkgEAAAAAAAAAAAAAAAAAAKE='))).toBe(true)
   })
+
+  it('publishes standalone H2A41 TV Sync selector over AWS, persists stable IDs, and guards outages and transport', async () => {
+    const H2A41_ID = 'AA:BB:CC:DD:EE:FF:00:41'
+    const idStore = new Map()
+    const setItem = vi.fn(async (k, v) => {
+      idStore.set(k, v)
+    })
+
+    // 1. Standalone H2A41 over AWS-only publishes 6 inputs, copies awsAnswersCommands, and persists IDs; API key present does NOT false-block when presets are off
+    const standalone = makePlatformForScenes({
+      config: { apiKey: 'test-key', openApiDisable: false },
+      openApiClient: false,
+      storageClientData: true,
+      storageData: {
+        getItem: vi.fn(async k => idStore.get(k)),
+        setItem,
+      },
+      deviceConf: {
+        [H2A41_ID]: { sceneSelectorVideoModes: true },
+      },
+    })
+    const standaloneDevice = { device: H2A41_ID, model: 'H2A41', deviceName: 'TV Backlight 3' }
+    await GoveePlatform.prototype.loadSceneSelectorIds.call(standalone, [standaloneDevice])
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      standalone,
+      standaloneDevice,
+      { sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', {
+        useAwsControl: true,
+        awsAnswersCommands: true,
+        useLanControl: false,
+        useOpenApiControl: false,
+      }),
+    )
+    expect(standalone.added).toHaveLength(1)
+    expect(standalone.added[0].context.sceneOptions).toHaveLength(6)
+    expect(standalone.added[0].context.sceneOptions.every(o => o.instance === 'videoMode')).toBe(true)
+    expect(standalone.added[0].context.awsAnswersCommands).toBe(true)
+    expect(setItem).toHaveBeenCalledTimes(1)
+
+    // Second boot reloads the exact persisted IDs via loadSceneSelectorIds
+    const rebootDevice = { device: H2A41_ID, model: 'H2A41', deviceName: 'TV Backlight 3' }
+    await GoveePlatform.prototype.loadSceneSelectorIds.call(standalone, [rebootDevice])
+    expect(rebootDevice.sceneIdMap).toEqual(idStore.get('Govee_SceneSelectorIds_v1_AA_BB_CC_DD_EE_FF_00_41'))
+
+    // 2. Degraded OpenAPI outage with sceneSelector + sceneSelectorVideoModes -> skip video-mode-only selector & write nothing
+    const outageSetItem = vi.fn(async () => {})
+    const openApiOutage = makePlatformForScenes({
+      config: { apiKey: 'test-key', openApiDisable: false },
+      openApiClient: false,
+      storageClientData: true,
+      storageData: { setItem: outageSetItem },
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      openApiOutage,
+      {
+        device: H2A41_ID,
+        model: 'H2A41',
+        deviceName: 'TV Backlight 3',
+        sceneIdMap: { 'lightScene:Sunset': 1 },
+      },
+      { sceneSelector: true, sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useAwsControl: true, useOpenApiControl: true }),
+    )
+    expect(openApiOutage.added).toHaveLength(0)
+    expect(outageSetItem).not.toHaveBeenCalled()
+    expect(openApiOutage.warnings.some(w => w.includes('skipping video-mode-only'))).toBe(true)
+
+    // 3. Degraded OpenAPI outage with Tap-to-Run + Video Mode -> skip partial selector
+    const partialOutage = makePlatformForScenes({
+      config: { apiKey: 'test-key', openApiDisable: false },
+      openApiClient: false,
+      storageClientData: true,
+      storageData: { setItem: outageSetItem },
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      partialOutage,
+      {
+        device: H2A41_ID,
+        model: 'H2A41',
+        deviceName: 'TV Backlight 3',
+        tapToRunScenes: [
+          { name: 'My TTR', ptReal: 'M2ABAQAAAAAAAAAAAAAAAAAAAFM=' },
+        ],
+      },
+      { sceneSelector: true, sceneSelectorTapToRun: true, sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useAwsControl: true, useOpenApiControl: true }),
+    )
+    expect(partialOutage.added).toHaveLength(0)
+    expect(partialOutage.warnings.some(w => w.includes('skipping partial'))).toBe(true)
+
+    // 4. Degraded LAN outage (no API key, sceneSelector + sceneSelectorVideoModes, missing lanLightScenes) -> skip
+    const lanOutage = makePlatformForScenes({
+      config: {},
+      storageClientData: true,
+      storageData: { setItem: outageSetItem },
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      lanOutage,
+      {
+        device: H2A41_ID,
+        model: 'H2A41',
+        deviceName: 'TV Backlight 3',
+        sceneIdMap: { 'lightScene:Forest': 1 },
+      },
+      { sceneSelector: true, sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useAwsControl: true }),
+    )
+    expect(lanOutage.added).toHaveLength(0)
+    expect(lanOutage.warnings.some(w => w.includes('skipping video-mode-only'))).toBe(true)
+
+    // 5. Transient AWS outage on a paired mixed selector with saved videoMode IDs -> skip so paired TV Sync inputs are not purged
+    const transientAwsOutage = makePlatformForScenes({
+      config: { apiKey: 'test-key', openApiDisable: false, awsDisable: false },
+      openApiClient: {},
+      storageClientData: true,
+      storageData: { setItem: outageSetItem },
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      transientAwsOutage,
+      {
+        device: H2A41_ID,
+        model: 'H2A41',
+        deviceName: 'TV Backlight 3',
+        sceneIdMap: {
+          'lightScene:Aurora': 1,
+          'videoMode:TV Sync Movie Smooth': 2,
+        },
+        openApiInfo: {
+          byInstance: {
+            lightScene: {
+              parameters: {
+                options: [
+                  { name: 'Aurora', value: 1 },
+                ],
+              },
+            },
+          },
+        },
+      },
+      { sceneSelector: true, sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useLanControl: false, useAwsControl: false, useOpenApiControl: true }),
+    )
+    expect(transientAwsOutage.added).toHaveLength(0)
+    expect(outageSetItem).not.toHaveBeenCalled()
+    expect(transientAwsOutage.warnings.some(w => w.includes('AWS TV Sync modes are unavailable'))).toBe(true)
+
+    // 6. Intentional awsDisable (or unseeded OpenAPI-only): warn and still publish OpenAPI presets cleanly
+    const noAws = makePlatformForScenes({
+      config: { apiKey: 'test-key', openApiDisable: false, awsDisable: true },
+      openApiClient: {},
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      noAws,
+      {
+        device: H2A41_ID,
+        model: 'H2A41',
+        deviceName: 'TV Backlight 3',
+        sceneIdMap: {
+          'lightScene:Aurora': 1,
+          'videoMode:TV Sync Movie Smooth': 2,
+        },
+        openApiInfo: {
+          byInstance: {
+            lightScene: {
+              parameters: {
+                options: [
+                  { name: 'Aurora', value: 1 },
+                ],
+              },
+            },
+          },
+        },
+      },
+      { sceneSelector: true, sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useLanControl: true, useAwsControl: false, useOpenApiControl: true }),
+    )
+    expect(noAws.added).toHaveLength(1)
+    expect(noAws.added[0].context.sceneOptions.map(o => `${o.instance}:${o.name}`)).toEqual(['lightScene:Aurora'])
+    expect(noAws.warnings.some(w => w.includes('requires AWS control'))).toBe(true)
+
+    // Standalone LAN-only without AWS creates no broken selector
+    const lanOnlyStandalone = makePlatformForScenes({ config: {} })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      lanOnlyStandalone,
+      { device: H2A41_ID, model: 'H2A41', deviceName: 'TV Backlight 3' },
+      { sceneSelectorVideoModes: true },
+      makeAccessory('H2A41', { useLanControl: true, useAwsControl: false }),
+    )
+    expect(lanOnlyStandalone.added).toHaveLength(0)
+
+    // 7. Unsupported model (H607C) logs a visible warning and creates no empty selector
+    const unsupported = makePlatformForScenes({ config: {} })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      unsupported,
+      { device: '11:22:33:44:55:66:77:88', model: 'H607C', deviceName: 'Floor Lamp' },
+      { sceneSelectorVideoModes: true },
+      makeAccessory('H607C', { useAwsControl: true, useLanControl: true }),
+    )
+    expect(unsupported.added).toHaveLength(0)
+    expect(unsupported.warnings.some(w => w.includes('not supported for model'))).toBe(true)
+  })
 })

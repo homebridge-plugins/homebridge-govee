@@ -18,6 +18,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(leak): take a leak sensor's online state from the record the govee app uses (#1421)
 - feat(lights): add sceneSelectorScenes allowlist to curate scene selector inputs (#1419) (@ethanjnrg)
 - chore(deps): dependency updates
+- feat(lights): add opt-in TV Sync modes in scene selector for H2A41
 
 ## v11.41.0 (2026-11-22)
 
