@@ -899,21 +899,33 @@ H5190 (sensorThermo)
 
 H5191 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5192 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5194 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5196 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5198 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5199 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5220 (sensorThermo)
   handler: deviceSensorThermo
