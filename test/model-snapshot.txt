@@ -928,13 +928,13 @@ H5310 (sensorThermo)
   handler: deviceSensorThermo
   service: Battery
     BatteryLevel
-  service: HumiditySensor
-    CurrentRelativeHumidity
   service: TemperatureSensor *primary
     CurrentTemperature
 
 H5610 (sensorProbe)
   handler: deviceSensorProbe
+  service: Battery
+    BatteryLevel
 
 H5830 (sensorLeak)
   handler: deviceSensorLeak

@@ -17,8 +17,12 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(lights): add optional Tap-to-Run switch accessories (#1413) (@ethanjnrg)
 - fix(leak): take a leak sensor's online state from the record the govee app uses (#1421)
 - feat(lights): add sceneSelectorScenes allowlist to curate scene selector inputs (#1419) (@ethanjnrg)
+- fix(sensors): drop the humidity tile from the h5310 pool thermometer, it has none (#1423)
+- fix(sensors): accept a 47 character device id for a thermometer in the settings (#1423)
+- fix(leak): stop reporting the openapi online state a leak sensor ignores as unrecognised (#1421)
+- feat(sensors): show the h5610 meat thermometer's probe temperatures from its broadcast (#1425)
+- feat(lights): add opt-in TV Sync modes in scene selector for H2A41 (#1427) (@ethanjnrg)
 - chore(deps): dependency updates
-- feat(lights): add opt-in TV Sync modes in scene selector for H2A41
 
 ## v11.41.0 (2026-11-22)
 
