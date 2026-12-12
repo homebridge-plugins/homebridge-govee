@@ -27,6 +27,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat: add a passwordFile setting to read the govee password from a file (#1422) (@zmanuel1234)
 - feat(ui): add Scene Picker tab using shared HTTP client (#1420) (@ethanjnrg)
 - fix(ui): stop ticking a scene in the scene picker failing with initialFlags is not defined
+- fix(ui): make the scene picker match the homebridge ui and fit on a phone
 
 ## v11.41.0 (2026-11-22)
 
