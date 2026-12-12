@@ -34,6 +34,10 @@
   .action-desc {
     font-size: 0.85rem;
   }
+  .scene-list {
+    max-height: 440px;
+    overflow-y: auto;
+  }
   select {
     background-image:
       linear-gradient(45deg, transparent 50%, gray 50%),
@@ -80,6 +84,7 @@
 >
   <button type="button" class="btn btn-primary ml-0" id="menuSettings">Settings</button>
   <button type="button" class="btn btn-primary" id="menuDevices">My Devices</button>
+  <button type="button" class="btn btn-primary" id="menuScenes">Scene Picker</button>
   <button type="button" class="btn btn-primary mr-0" id="menuHome">Support</button>
 </div>
 <div id="pageDevices" class="mt-4" style="display: none;">
@@ -228,6 +233,37 @@
         </tr>
       </tbody>
     </table>
+  </div>
+</div>
+<div id="pageScenes" class="mt-4" style="display: none;">
+  <div class="mb-3">
+    <label for="sceneDeviceSelect" class="mb-1" style="font-weight: 600;">Light</label>
+    <select class="form-control" id="sceneDeviceSelect"></select>
+    <div id="sceneDeviceStatus" class="text-muted action-desc mt-1"></div>
+  </div>
+  <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 0.5rem;">
+    <input type="text" class="form-control" id="sceneSearchInput" placeholder="Search scenes..." style="flex: 1 1 180px;" />
+    <select class="form-control" id="sceneCategoryFilter" style="flex: 0 1 180px;">
+      <option value="">All categories</option>
+    </select>
+    <label class="mb-0 d-flex align-items-center text-nowrap" style="gap: 0.35rem; cursor: pointer;">
+      <input type="checkbox" id="sceneSelectedOnly" />
+      <span class="action-desc">Selected only</span>
+    </label>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: 0.5rem;">
+    <div id="sceneSelectionSummary" class="action-desc text-muted"></div>
+    <div class="d-flex" style="gap: 0.4rem;">
+      <button type="button" class="btn btn-sm btn-primary m-0" id="sceneSelectVisibleBtn">Select Visible</button>
+      <button type="button" class="btn btn-sm btn-primary m-0" id="sceneClearSelectionBtn">Clear</button>
+      <button type="button" class="btn btn-sm btn-primary m-0" id="sceneRefreshBtn" title="Reload scenes">
+        <i aria-hidden="true" class="fas fa-sync-alt"></i>
+      </button>
+    </div>
+  </div>
+  <div id="sceneList" class="list-group scene-list"></div>
+  <div class="text-muted action-desc mt-2">
+    Tip: Check your favorites to keep Apple Home fast (selecting scenes automatically enables <strong>Scene Selector</strong> for this light), then press <strong>Save</strong>. Leave all unchecked to expose every scene.
   </div>
 </div>
 <div id="pageSupport" class="mt-4" style="display: none">
@@ -591,14 +627,7 @@
         // buttons can be saved without switching back to the Settings tab
         homebridge.enableSaveButton?.()
         homebridge.hideSchemaForm()
-        document.getElementById('menuHome').classList.remove('btn-elegant')
-        document.getElementById('menuHome').classList.add('btn-primary')
-        document.getElementById('menuDevices').classList.add('btn-elegant')
-        document.getElementById('menuDevices').classList.remove('btn-primary')
-        document.getElementById('menuSettings').classList.remove('btn-elegant')
-        document.getElementById('menuSettings').classList.add('btn-primary')
-        document.getElementById('pageSupport').style.display = 'none'
-        document.getElementById('pageDevices').style.display = 'block'
+        setActiveTab('menuDevices')
         const allCachedAccessories =
           typeof homebridge.getCachedAccessories === 'function'
             ? await homebridge.getCachedAccessories()
@@ -765,36 +794,324 @@
         }
         homebridge.hideSpinner()
       }
+      // ===== Scene Picker tab =====
+      const pickerState = await import('./scene-picker-state.js')
+      const $ = id => document.getElementById(id)
+      const el = (tag, props = {}, children = []) => {
+        const node = document.createElement(tag)
+        Object.entries(props).forEach(([k, v]) => {
+          if (k === 'text') node.textContent = v
+          else if (k === 'dataset') Object.assign(node.dataset, v)
+          else if (k === 'style') node.style.cssText = v
+          else node[k] = v
+        })
+        children.forEach(c => node.appendChild(c))
+        return node
+      }
+
+      const baselineFlagsByDevice = new Map()
+      const pickedSourcesByDevice = new Map()
+      const sceneState = { lights: [], deviceId: '', configLoaded: false, loading: false, catalog: [], savedNames: [], fixedCounts: pickerState.emptyFixedCounts(), initialFlags: pickerState.emptyFlags(), activeFlags: pickerState.emptyFlags(), loadGen: 0, saveChain: Promise.resolve() }
+      const selectedSet = () => new Set(sceneState.savedNames.map(n => n.toLowerCase()))
+      const currentPicked = () => pickedSourcesByDevice.get(sceneState.deviceId) || pickerState.emptyPickedSources()
+      const loadedLight = () => sceneState.lights.find(l => l.deviceId === sceneState.deviceId) || null
+      const displayScenes = () => {
+        const inCat = new Set(sceneState.catalog.map(s => s.name.toLowerCase()))
+        return sceneState.catalog.concat(sceneState.savedNames.filter(n => !inCat.has(n.toLowerCase())).map(name => ({ name, category: 'Not in catalog', source: 'unmatched' })))
+      }
+      const filteredScenes = () => {
+        const q = $('sceneSearchInput').value.trim().toLowerCase()
+        const cat = $('sceneCategoryFilter').value
+        const onlySel = $('sceneSelectedOnly').checked
+        const sel = selectedSet()
+        const picked = currentPicked()
+        return displayScenes().filter(s => (!cat || s.category === cat) && (!onlySel || pickerState.isSceneRowChecked(s, sel, picked)) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)))
+      }
+
+      const readDeviceState = async (deviceId) => {
+        await sceneState.saveChain.catch(() => {})
+        const blocks = await getConfigBlocks()
+        const found = findInConfig(blocks[0], deviceId)
+        const entry = found ? blocks[0][found.key][found.index] : null
+        const list = Array.isArray(entry?.sceneSelectorScenes) ? entry.sceneSelectorScenes : []
+        const seen = new Set()
+        const savedNames = list.map(n => String(n || '').trim()).filter((n) => {
+          const low = n.toLowerCase()
+          return n && !seen.has(low) && Boolean(seen.add(low))
+        })
+        return { entry, savedNames, flags: pickerState.flagsFromEntry(entry) }
+      }
+
+      const renderSceneList = () => {
+        const canEdit = Boolean(loadedLight() && sceneState.configLoaded)
+        const all = displayScenes()
+        const visible = filteredScenes()
+        const sel = selectedSet()
+        const picked = currentPicked()
+        const summary = pickerState.summarizeSceneSelection({
+          catalog: sceneState.catalog,
+          savedNames: sceneState.savedNames,
+          visibleCount: visible.length,
+          activeFlags: sceneState.activeFlags,
+          fixedCounts: sceneState.fixedCounts,
+        })
+
+        $('sceneSelectionSummary').textContent = !canEdit ? '' : summary.text
+        const toggleBtn = $('sceneSelectVisibleBtn')
+        toggleBtn.disabled = !canEdit || visible.length === 0
+        toggleBtn.textContent = visible.length > 0 && visible.every(s => pickerState.isSceneRowChecked(s, sel, picked)) ? 'Unselect Visible' : 'Select Visible'
+        $('sceneClearSelectionBtn').disabled = !canEdit || sel.size === 0
+
+        const listEl = $('sceneList')
+        listEl.textContent = ''
+        if (visible.length === 0) {
+          const msg = !canEdit
+            ? (sceneState.loading ? 'Loading scenes...' : (sceneState.lights.length ? 'Could not load plugin config.' : 'No scene-capable lights found.'))
+            : (all.length === 0 ? 'No scenes found yet. Save your Govee credentials and restart Homebridge once.' : 'No scenes match your current filter.')
+          listEl.appendChild(el('div', { className: 'list-group-item text-center text-muted action-desc', text: msg }))
+          return
+        }
+
+        visible.forEach((scene) => {
+          const left = el('span', { className: 'd-flex align-items-center', style: 'gap: 0.5rem; min-width: 0;' }, [
+            el('input', { type: 'checkbox', disabled: !canEdit, checked: pickerState.isSceneRowChecked(scene, sel, picked), dataset: { sceneName: scene.name, sceneSource: scene.source } }),
+            el('span', { className: 'text-truncate', text: scene.name }),
+          ])
+          const badge = el('span', { className: 'badge badge-pill text-nowrap ' + (scene.source === 'tapToRun' ? 'badge-primary' : 'badge-secondary'), text: scene.category })
+          listEl.appendChild(el('label', { className: 'list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3 mb-0', style: 'gap: 0.5rem; cursor: pointer;' }, [left, badge]))
+        })
+      }
+
+      const applySelection = (mutate, toast) => {
+        const light = loadedLight()
+        if (!light || !sceneState.configLoaded) return
+        const { deviceId } = light
+        const reqGen = sceneState.loadGen
+        const initFlags = { ...sceneState.initialFlags }
+
+        const run = async () => {
+          const blocks = await getConfigBlocks()
+          const config = blocks[0]
+          let found = findInConfig(config, deviceId)
+          const current = found && Array.isArray(config[found.key][found.index]?.sceneSelectorScenes)
+            ? config[found.key][found.index].sceneSelectorScenes.map(n => String(n || '').trim()).filter(Boolean)
+            : []
+          const prevPicked = pickedSourcesByDevice.get(deviceId) || pickerState.emptyPickedSources()
+          const { nextNames, nextPicked } = mutate(current, prevPicked)
+          if (!found && nextNames.length > 0) {
+            addDeviceToConfig(config, { context: { gvDeviceId: deviceId, gvModel: light.model }, displayName: light.name })
+            found = findInConfig(config, deviceId)
+          }
+          let resultingEntry = found ? config[found.key][found.index] : null
+          if (found) {
+            const { removeEntry } = pickerState.applySceneSelectionToEntry({
+              entry: config[found.key][found.index],
+              nextNames,
+              pickedSources: nextPicked,
+              initialFlags: initFlags,
+            })
+            if (removeEntry) {
+              config[found.key].splice(found.index, 1)
+              if (config[found.key].length === 0) {
+                delete config[found.key]
+              }
+              resultingEntry = null
+            }
+            await homebridge.updatePluginConfig(blocks)
+          }
+          pickedSourcesByDevice.set(deviceId, nextPicked)
+          if (reqGen === sceneState.loadGen && sceneState.deviceId === deviceId) {
+            sceneState.savedNames = nextNames
+            sceneState.activeFlags = pickerState.flagsFromEntry(resultingEntry)
+            renderSceneList()
+          }
+          if (toast) toast(initFlags)
+        }
+
+        sceneState.saveChain = sceneState.saveChain.then(run, run).catch(async (err) => {
+          homebridge.toast.error(err.message, 'Error')
+          if (reqGen === sceneState.loadGen && sceneState.deviceId === deviceId) {
+            try {
+              const restored = await readDeviceState(deviceId)
+              sceneState.savedNames = restored.savedNames
+              sceneState.activeFlags = restored.flags
+              pickedSourcesByDevice.set(deviceId, pickerState.seedPickedSources({
+                savedNames: restored.savedNames,
+                catalog: sceneState.catalog,
+                activeFlags: restored.flags,
+              }))
+              renderSceneList()
+            } catch {}
+          }
+        })
+      }
+
+      const loadScenesForLight = async ({ refresh = false } = {}) => {
+        const gen = ++sceneState.loadGen
+        const selectEl = $('sceneDeviceSelect')
+        const statusEl = $('sceneDeviceStatus')
+        const catFilter = $('sceneCategoryFilter')
+        const light = sceneState.lights.find(l => l.deviceId === selectEl.value) || null
+
+        $('sceneSearchInput').value = ''
+        $('sceneSelectedOnly').checked = false
+        catFilter.textContent = ''
+        catFilter.add(el('option', { value: '', text: 'All categories' }))
+        Object.assign(sceneState, { deviceId: '', configLoaded: false, loading: Boolean(light), catalog: [], savedNames: [], fixedCounts: pickerState.emptyFixedCounts(), initialFlags: pickerState.emptyFlags(), activeFlags: pickerState.emptyFlags() })
+
+        if (!light) {
+          statusEl.textContent = 'No scene-capable lights found yet. Restart Homebridge once after updating to populate the Scene Picker.'
+          renderSceneList()
+          homebridge.hideSpinner()
+          return
+        }
+
+        selectEl.disabled = true
+        renderSceneList()
+        homebridge.showSpinner()
+        try {
+          const reqPayload = refresh ? { deviceId: light.deviceId, refresh: true } : { deviceId: light.deviceId }
+          const [cfgRes, catRes] = await Promise.allSettled([readDeviceState(light.deviceId), homebridge.request('/getScenesForDevice', reqPayload)])
+          if (gen !== sceneState.loadGen) return
+          sceneState.loading = false
+
+          if (cfgRes.status !== 'fulfilled') {
+            statusEl.textContent = `Model: ${light.model} · Could not load plugin config`
+            renderSceneList()
+            homebridge.toast.error(cfgRes.reason?.message || 'Could not load plugin config', 'Error')
+            return
+          }
+          sceneState.deviceId = light.deviceId
+          sceneState.configLoaded = true
+          sceneState.savedNames = cfgRes.value.savedNames
+          sceneState.initialFlags = { ...pickerState.captureBaselineFlags(baselineFlagsByDevice, light.deviceId, cfgRes.value.entry) }
+          sceneState.activeFlags = { ...cfgRes.value.flags }
+
+          if (catRes.status === 'fulfilled') {
+            const res = catRes.value
+            sceneState.catalog = Array.isArray(res?.scenes) ? res.scenes : []
+            sceneState.fixedCounts = res?.fixedCounts || pickerState.emptyFixedCounts()
+            const n = sceneState.catalog.length
+            const plural = n === 1 ? '' : 's'
+            let sourceNote = ''
+            if (res?.usesOpenApi) {
+              sourceNote = res.openApiLightCount > 0
+                ? `${n} OpenAPI scene${plural}`
+                : 'OpenAPI light scenes unavailable (check Homebridge log and restart)'
+              if (res.fromCache && res.liveFetchFailed) sourceNote += ' · Tap-to-Run scenes from cache (live fetch failed)'
+              else if (res.fromCache) sourceNote += ' · Tap-to-Run scenes from cache'
+              else if (res.liveFetchFailed) sourceNote += ' · Tap-to-Run live fetch failed'
+            } else if (res?.fromCache && res?.liveFetchFailed) {
+              sourceNote = `Showing ${n} cached scene${plural} (live fetch failed)`
+            } else if (res?.fromCache) {
+              sourceNote = `Showing ${n} cached scene${plural} (save Govee credentials and restart Homebridge to refresh)`
+            } else if (res?.liveFetchFailed) {
+              sourceNote = 'Live fetch failed (no cached scenes available)'
+            } else {
+              sourceNote = `${n} scene${plural} loaded`
+            }
+            statusEl.textContent = `Model: ${res?.model || light.model} · ${sourceNote}`
+            ;(Array.isArray(res?.categories) ? res.categories : []).forEach(c => catFilter.add(el('option', { value: c, text: c })))
+          } else {
+            statusEl.textContent = `Model: ${light.model} · Could not load scenes (showing saved selections only)`
+            homebridge.toast.error(catRes.reason?.message || 'Could not load scenes', 'Error')
+          }
+          pickedSourcesByDevice.set(light.deviceId, pickerState.seedPickedSources({
+            savedNames: sceneState.savedNames,
+            catalog: sceneState.catalog,
+            activeFlags: sceneState.activeFlags,
+          }))
+          renderSceneList()
+        } finally {
+          if (gen === sceneState.loadGen) {
+            sceneState.loading = false
+            selectEl.disabled = sceneState.lights.length === 0
+            homebridge.hideSpinner()
+          }
+        }
+      }
+
+      $('sceneDeviceSelect').addEventListener('change', () => loadScenesForLight())
+      $('sceneSearchInput').addEventListener('input', renderSceneList)
+      $('sceneCategoryFilter').addEventListener('change', renderSceneList)
+      $('sceneSelectedOnly').addEventListener('change', renderSceneList)
+      $('sceneRefreshBtn').addEventListener('click', () => loadScenesForLight({ refresh: true }))
+      $('sceneList').addEventListener('change', (e) => {
+        const name = e.target?.dataset?.sceneName
+        if (!name) return
+        const source = e.target.dataset.sceneSource || 'lightScene'
+        const checked = e.target.checked
+        applySelection((cur, picked) => pickerState.toggleSceneSelection({ savedNames: cur, pickedSources: picked, name, source, checked }))
+      })
+      $('sceneSelectVisibleBtn').addEventListener('click', () => {
+        const visible = filteredScenes()
+        if (!visible.length) return
+        applySelection(
+          (cur, picked) => pickerState.toggleVisibleScenes({ savedNames: cur, pickedSources: picked, visibleScenes: visible }),
+          () => homebridge.toast.success('Selection updated - press Save to apply.', 'Scene Picker'),
+        )
+      })
+      $('sceneClearSelectionBtn').addEventListener('click', () => applySelection(
+        () => ({ nextNames: [], nextPicked: pickerState.emptyPickedSources() }),
+        initFlags => homebridge.toast.info(
+          (initFlags.sceneSelector || initFlags.sceneSelectorTapToRun)
+            ? 'Selection cleared (all scenes will be shown) - press Save to apply.'
+            : 'Selection cleared and Scene Selector reverted - press Save to apply.',
+          'Scene Picker',
+        ),
+      ))
+
+      const setActiveTab = (activeId) => {
+        ;['menuSettings', 'menuDevices', 'menuScenes', 'menuHome'].forEach((id) => {
+          $(id).classList.toggle('btn-elegant', id === activeId)
+          $(id).classList.toggle('btn-primary', id !== activeId)
+        })
+        $('pageDevices').style.display = activeId === 'menuDevices' ? 'block' : 'none'
+        $('pageScenes').style.display = activeId === 'menuScenes' ? 'block' : 'none'
+        $('pageSupport').style.display = activeId === 'menuHome' ? 'block' : 'none'
+      }
+
+      showScenes = async () => {
+        homebridge.showSpinner()
+        homebridge.enableSaveButton?.()
+        homebridge.hideSchemaForm()
+        setActiveTab('menuScenes')
+        try {
+          const lights = await homebridge.request('/getSceneLights')
+          sceneState.lights = Array.isArray(lights) ? lights : []
+          const select = $('sceneDeviceSelect')
+          select.textContent = ''
+          select.disabled = sceneState.lights.length === 0
+          if (select.disabled) select.add(el('option', { value: '', text: 'No Scene-Capable Lights Found' }))
+          else sceneState.lights.forEach(l => select.add(el('option', { value: l.deviceId, text: l.name })))
+          await loadScenesForLight()
+        } catch (err) {
+          Object.assign(sceneState, { lights: [], deviceId: '', configLoaded: false, loading: false, catalog: [], savedNames: [], fixedCounts: pickerState.emptyFixedCounts(), initialFlags: pickerState.emptyFlags(), activeFlags: pickerState.emptyFlags() })
+          $('sceneDeviceStatus').textContent = 'Could not load scene-capable lights.'
+          renderSceneList()
+          homebridge.toast.error(err.message || 'Could not load cached lights', 'Error')
+          homebridge.hideSpinner()
+        }
+      }
+      // ===== End Scene Picker tab =====
+
       showSupport = () => {
         homebridge.showSpinner()
         homebridge.disableSaveButton?.()
         homebridge.hideSchemaForm()
-        document.getElementById('menuHome').classList.add('btn-elegant')
-        document.getElementById('menuHome').classList.remove('btn-primary')
-        document.getElementById('menuDevices').classList.remove('btn-elegant')
-        document.getElementById('menuDevices').classList.add('btn-primary')
-        document.getElementById('menuSettings').classList.remove('btn-elegant')
-        document.getElementById('menuSettings').classList.add('btn-primary')
-        document.getElementById('pageSupport').style.display = 'block'
-        document.getElementById('pageDevices').style.display = 'none'
+        setActiveTab('menuHome')
         homebridge.hideSpinner()
       }
       showSettings = () => {
         homebridge.showSpinner()
         homebridge.enableSaveButton?.()
-        document.getElementById('menuHome').classList.remove('btn-elegant')
-        document.getElementById('menuHome').classList.add('btn-primary')
-        document.getElementById('menuDevices').classList.remove('btn-elegant')
-        document.getElementById('menuDevices').classList.add('btn-primary')
-        document.getElementById('menuSettings').classList.add('btn-elegant')
-        document.getElementById('menuSettings').classList.remove('btn-primary')
-        document.getElementById('pageSupport').style.display = 'none'
-        document.getElementById('pageDevices').style.display = 'none'
+        setActiveTab('menuSettings')
         homebridge.showSchemaForm()
         homebridge.hideSpinner()
       }
       menuHome.addEventListener('click', () => showSupport())
       menuDevices.addEventListener('click', () => showDevices())
+      menuScenes.addEventListener('click', () => showScenes())
       menuSettings.addEventListener('click', () => showSettings())
       if (currentConfig.length) {
         document.getElementById('menuWrapper').style.display = 'inline-flex'
