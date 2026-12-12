@@ -24,12 +24,17 @@
         "title": "Govee Password",
         "description": "Required for certain light models. <a href=\"https://github.com/homebridge-plugins/homebridge-govee/wiki/Supported-Devices\" target=\"_blank\">Read more →</a>"
       },
+      "passwordFile": {
+        "type": "string",
+        "title": "Govee Password File",
+        "description": "Optional, instead of Govee Password: the full path of a file holding only your Govee password, e.g. ~/.secrets/govee-password. Keeps it out of config.json, this page and backups. The file must be readable by the user Homebridge runs as and is read when the plugin starts; only a final line ending is ignored. A file set here is always used; one that can't be read turns the account login off rather than falling back to Govee Password."
+      },
       "code": {
         "type": "string",
         "title": "Govee 2FA Code",
         "description": "The first time the plugin tries to login, it might send a code to your email address. The code is valid for 15 minutes. <a href=\"https://github.com/homebridge-plugins/homebridge-govee/wiki/AWS-Control\" target=\"_blank\">Read more →</a>",
         "pattern": "^\\d{4}$",
-        "functionBody": "return (model.username && model.password);"
+        "functionBody": "return (model.username && (model.password || model.passwordFile));"
       },
       "apiKey": {
         "type": "string",
@@ -41,7 +46,7 @@
         "title": "Ignore Matter Devices",
         "description": "If enabled, the plugin will not set up Matter-enabled models.",
         "condition": {
-          "functionBody": "return ((model.username && model.password) || model.apiKey);"
+          "functionBody": "return ((model.username && (model.password || model.passwordFile)) || model.apiKey);"
         }
       },
       "tapToRunSwitches": {
@@ -49,7 +54,7 @@
         "title": "Tap-to-Run Switches",
         "description": "Create a HomeKit switch accessory for each user-created Govee Tap-to-Run with scene/DIY/music commands, firing all target lights over LAN/AWS. Requires your Govee account login.",
         "condition": {
-          "functionBody": "return Boolean(model.username && model.password);"
+          "functionBody": "return Boolean(model.username && (model.password || model.passwordFile));"
         }
       },
       "httpRefreshTime": {
@@ -1623,6 +1628,7 @@
       "items": [
         "username",
         "password",
+        "passwordFile",
         "code",
         "apiKey"
       ]
