@@ -1080,13 +1080,13 @@
         if (!name) return
         const source = e.target.dataset.sceneSource || 'lightScene'
         const checked = e.target.checked
-        applySelection((cur, picked, initFlags) => pickerState.toggleSceneSelection({ savedNames: cur, pickedSources: picked, name, source, checked, initialFlags }))
+        applySelection((cur, picked, initFlags) => pickerState.toggleSceneSelection({ savedNames: cur, pickedSources: picked, name, source, checked, initialFlags: initFlags }))
       })
       $('sceneSelectVisibleBtn').addEventListener('click', () => {
         const visible = filteredScenes()
         if (!visible.length) return
         applySelection(
-          (cur, picked, initFlags) => pickerState.toggleVisibleScenes({ savedNames: cur, pickedSources: picked, visibleScenes: visible, initialFlags }),
+          (cur, picked, initFlags) => pickerState.toggleVisibleScenes({ savedNames: cur, pickedSources: picked, visibleScenes: visible, initialFlags: initFlags }),
           () => homebridge.toast.success('Selection updated - press Save to apply.', 'Scene Picker'),
         )
       })

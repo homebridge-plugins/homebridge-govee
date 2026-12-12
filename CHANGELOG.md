@@ -26,6 +26,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(lights): support sceneType 1 and Sunrise in scene selector (#1426) (@ethanjnrg)
 - feat: add a passwordFile setting to read the govee password from a file (#1422) (@zmanuel1234)
 - feat(ui): add Scene Picker tab using shared HTTP client (#1420) (@ethanjnrg)
+- fix(ui): stop ticking a scene in the scene picker failing with initialFlags is not defined
 
 ## v11.41.0 (2026-11-22)
 
