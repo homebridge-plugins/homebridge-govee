@@ -23,6 +23,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(sensors): show the h5610 meat thermometer's probe temperatures from its broadcast (#1425)
 - feat(lights): add opt-in TV Sync modes in scene selector for H2A41 (#1427) (@ethanjnrg)
 - feat(sensors): show the probe temperatures of the h5191, h5192, h5194, h5196, h5198, h5199 (#1425)
+- feat(lights): support sceneType 1 and Sunrise in scene selector (#1426) (@ethanjnrg)
 
 ## v11.41.0 (2026-11-22)
 
