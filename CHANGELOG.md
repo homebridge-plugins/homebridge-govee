@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 ### Changed
 
 - fix(humidifier): read the h7145 tank-off flag also after the humidifier stops (#1414)
+- fix(openapi): log at debug how long each startup request to govee takes (#1414)
 
 ## v11.42.0 (2026-12-13)
 
