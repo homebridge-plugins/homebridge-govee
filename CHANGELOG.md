@@ -31,6 +31,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(ui): add per-device AWS LAN Control toggle button for lights (#1429) (@ethanjnrg)
 - feat(lights): give the r1250 ceiling light the same main and background zones as the h1250 (#1431)
 - fix(openapi): keep the api key out of the log when the live event connection opens
+- fix(humidifier): open the h7145 water tank tile while the tank is off the base (#1414)
 
 ## v11.41.0 (2026-11-22)
 
