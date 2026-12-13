@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.42.1 (Pending Release)
+
+### Changed
+
+- fix(humidifier): read the h7145 tank-off flag also after the humidifier stops (#1414)
+
 ## v11.42.0 (2026-12-13)
 
 ### Changed
