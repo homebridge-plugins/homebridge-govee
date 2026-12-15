@@ -253,6 +253,42 @@ describe('the scene picker', () => {
     expect(text()).toContain('Selected: 1 of 3 scenes')
   })
 
+  it('shows which scenes go over the home network, and finds them with a search for lan', async () => {
+    const { names, page, text } = await openScenes({
+      requests: {
+        ...sample.requests,
+        '/getScenesForDevice': () => ({
+          categories: ['Natural', 'OpenAPI'],
+          lanLightCount: 1,
+          model: 'H6008',
+          openApiLightCount: 2,
+          scenes: [
+            {
+              name: 'Sunrise',
+              category: 'Natural',
+              source: 'lightScene',
+              transport: 'lan',
+            },
+            {
+              name: 'Aurora',
+              category: 'OpenAPI',
+              source: 'lightScene',
+              transport: 'openApi',
+            },
+          ],
+          usesOpenApi: true,
+        }),
+      },
+    })
+    expect(text()).toContain('2 scenes (1 LAN-first, 1 OpenAPI-only)')
+    expect(page.findAll('.scenes label').map(row => row.findAll('.badge').map(x => x.text()))).toEqual([
+      ['LAN', 'Natural'],
+      ['OpenAPI'],
+    ])
+    await page.find('input[type=search]').setValue('lan')
+    expect(names()).toEqual(['Sunrise'])
+  })
+
   it('puts a ticked scene in the settings of the light, and keeps its other settings', async () => {
     const { host, tick, ticked } = await openScenes()
     await tick('Sunset')

@@ -32,6 +32,8 @@ interface Scene {
   category: string
   name: string
   source: string
+  /** `lan` when the plugin sends this scene over the home network first. */
+  transport?: string
 }
 interface Picked {
   lightScene: Set<string>
@@ -76,7 +78,9 @@ const visible = computed(() => {
   const text = search.value.trim().toLowerCase()
   return scenes.value.filter(scene => (!category.value || scene.category === category.value)
     && (!isSelectedOnly.value || isChecked(scene))
-    && (!text || `${scene.name}\n${scene.category}`.toLowerCase().includes(text)))
+    && (!text || `${scene.name}\n${scene.category}\n${scene.transport === 'lan'
+      ? 'lan'
+      : ''}`.toLowerCase().includes(text)))
 })
 const areAllVisibleChecked = computed(() => visible.value.length > 0 && visible.value.every(isChecked))
 /** Names that are a light scene and a Tap-to-Run scene. The plugin only looks at the name, so they go together. */
@@ -142,9 +146,16 @@ function describe(result: any, chosen: Light): string {
     : 's'
   let text = `${n} scene${plural} loaded`
   if (result?.usesOpenApi) {
-    text = result.openApiLightCount > 0
-      ? `${n} OpenAPI scene${plural}`
-      : 'OpenAPI light scenes unavailable (check Homebridge log and restart)'
+    const cloudOnly = result.openApiLightCount - (result.lanLightCount || 0)
+    if (!result.openApiLightCount) {
+      text = 'OpenAPI light scenes unavailable (check Homebridge log and restart)'
+    } else if (!result.lanLightCount) {
+      text = `${n} OpenAPI scene${plural}`
+    } else {
+      text = `${n} scene${plural} (${cloudOnly > 0
+        ? `${result.lanLightCount} LAN-first, ${cloudOnly} OpenAPI-only`
+        : 'LAN-first'})`
+    }
     if (result.fromCache) {
       text += ` · Tap-to-Run scenes from cache${result.liveFetchFailed ? ' (live fetch failed)' : ''}`
     } else if (result.liveFetchFailed) {
@@ -399,6 +410,11 @@ watch(() => props.active, active => active && open(), { immediate: true })
             class="badge rounded-pill text-bg-light badge-light"
             title="Allowlist matches by name — applies to both Built-in and Tap-to-Run while both sources are enabled."
           >Shared name</span>
+          <span
+            v-if="scene.transport === 'lan'"
+            class="badge rounded-pill text-bg-success badge-success"
+            title="Sent over your home network first, and through the cloud if that does not work."
+          >LAN</span>
           <span class="badge rounded-pill" :class="badge(scene)">{{ scene.category }}</span>
         </span>
       </label>
