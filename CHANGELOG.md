@@ -9,6 +9,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(humidifier): read the h7145 tank-off flag also after the humidifier stops (#1414)
 - fix(openapi): log at debug how long each startup request to govee takes (#1414)
 - fix(humidifier): open the h7145 water tank tile when the tank runs dry (#1414)
+- fix(lan): keep looking for lan devices when none answer at startup (#1432)
 
 ## v11.42.0 (2026-12-13)
 

@@ -336,4 +336,4 @@ export function makeAccessory(model, context = {}) {
   return accessory
 }
 
-export { deviceIdFor, FakeAccessory, FakeService }
+export { deviceIdFor, FakeAccessory, FakeService, nameProxy }
