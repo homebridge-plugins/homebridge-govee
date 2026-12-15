@@ -75,6 +75,117 @@ describe('platform LAN scene selector wiring', () => {
     expect(devices[0].lanLightScenes).toBeUndefined()
   })
 
+  it('loads matching LAN ptReal frames for OpenAPI lights when LAN is not disabled, without affecting sibling lights missing OpenAPI info', async () => {
+    const platform = makePlatformForScenes({
+      config: { apiKey: 'test-api-key', openApiDisable: false, lanDisable: false },
+      openApiClient: {},
+      deviceConf: {
+        '28:95:C0:EA:F2:C4:6D:43': { sceneSelector: true },
+        '28:95:C0:EA:F2:C4:6D:44': { sceneSelector: true },
+      },
+    })
+    const devices = [
+      {
+        device: '28:95:C0:EA:F2:C4:6D:43',
+        model: 'R707A',
+        deviceName: 'Prism Online',
+        openApiInfo: {
+          byInstance: {
+            lightScene: {
+              parameters: {
+                options: [
+                  {
+                    name: 'Forest',
+                    value: { id: 1, paramId: 2 },
+                  },
+                  {
+                    name: 'CloudOnly',
+                    value: { id: 3, paramId: 4 },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      {
+        device: '28:95:C0:EA:F2:C4:6D:44',
+        model: 'R707A',
+        deviceName: 'Prism Missing OpenAPI',
+      },
+    ]
+
+    await GoveePlatform.prototype.loadLanLightScenes.call(platform, devices)
+
+    expect(platform.httpClient.getLightEffects).toHaveBeenCalledWith('R707A')
+    expect(devices[0].lanLightScenes).toEqual([
+      { name: 'Forest', ptReal: 'MwUEZDgAAAAAAAAAAAAAAAAAAG4=' },
+    ])
+    // Sibling light without openApiInfo must not receive lanLightScenes under OpenAPI ownership
+    expect(devices[1].lanLightScenes).toBeUndefined()
+
+    // Even when LAN is not yet discovered at boot (useLanControl: false), the selector
+    // is still created with ptReal attached so late receiveUpdateLAN activates LAN-first
+    const accBeforeLan = makeAccessory('R707A', {
+      useLanControl: false,
+      useAwsControl: false,
+      useOpenApiControl: true,
+    })
+    GoveePlatform.prototype.initialiseSceneSelector.call(
+      platform,
+      devices[0],
+      { sceneSelector: true },
+      accBeforeLan,
+    )
+    expect(platform.added).toHaveLength(1)
+    expect(platform.added[0].context.sceneOptions).toEqual([
+      expect.objectContaining({
+        name: 'CloudOnly',
+        value: { id: 3, paramId: 4 },
+      }),
+      expect.objectContaining({
+        name: 'Forest',
+        value: { id: 1, paramId: 2 },
+        ptReal: 'MwUEZDgAAAAAAAAAAAAAAAAAAG4=',
+      }),
+    ])
+    expect(platform.added[0].context.sceneOptions[0].ptReal).toBeUndefined()
+
+    // When lanDisable is true, skip fetching LAN scene libraries for OpenAPI lights
+    const lanDisabled = makePlatformForScenes({
+      config: { apiKey: 'test-api-key', openApiDisable: false, lanDisable: true },
+      openApiClient: {},
+      deviceConf: {
+        '28:95:C0:EA:F2:C4:6D:43': { sceneSelector: true },
+      },
+    })
+    const devDisabled = [
+      { ...devices[0], lanLightScenes: undefined },
+    ]
+    await GoveePlatform.prototype.loadLanLightScenes.call(lanDisabled, devDisabled)
+    expect(lanDisabled.httpClient.getLightEffects).not.toHaveBeenCalled()
+    expect(devDisabled[0].lanLightScenes).toBeUndefined()
+
+    // Under OpenAPI ownership, a failed light-effect fetch logs only at debugWarn (not warn)
+    const failingHttp = makePlatformForScenes({
+      config: { apiKey: 'test-api-key', openApiDisable: false, lanDisable: false },
+      openApiClient: {},
+      deviceConf: {
+        '28:95:C0:EA:F2:C4:6D:43': { sceneSelector: true },
+      },
+      httpClient: {
+        getLightEffects: vi.fn(async () => {
+          throw new Error('upstream timeout')
+        }),
+      },
+    })
+    await GoveePlatform.prototype.loadLanLightScenes.call(failingHttp, [
+      { ...devices[0], lanLightScenes: undefined },
+    ])
+    expect(failingHttp.warnings).toHaveLength(0)
+    expect(failingHttp.debugWarnings.some(line => line.includes('R707A'))).toBe(true)
+  })
+
   it('loads LAN scenes when an API key is present but OpenAPI is disabled', async () => {
     const platform = makePlatformForScenes({
       config: { apiKey: 'test-api-key', openApiDisable: true },
