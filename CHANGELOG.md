@@ -10,6 +10,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(openapi): log at debug how long each startup request to govee takes (#1414)
 - fix(humidifier): open the h7145 water tank tile when the tank runs dry (#1414)
 - fix(lan): keep looking for lan devices when none answer at startup (#1432)
+- fix(ble): let a light reconnect after a bluetooth connection timeout (#1434)
 
 ## v11.42.0 (2026-12-13)
 
