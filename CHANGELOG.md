@@ -14,6 +14,8 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(openapi): skip the app's general group, which is not a real device (#1435)
 - fix(lan): trust a light's own lan state over an old one from govee's cloud (#1438)
 - chore(deps): dependency updates
+- fix(sensors): show the h5106's readings on OpenAPI-only setups (#1296) (#1436) (@gna-phetsarath)
+- feat(sensors): show the h5106's PM2.5 reading and rating on OpenAPI-only setups (#1437) (@gna-phetsarath)
 
 ## v11.42.0 (2026-12-13)
 
