@@ -12,6 +12,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(lan): keep looking for lan devices when none answer at startup (#1432)
 - fix(ble): let a light reconnect after a bluetooth connection timeout (#1434)
 - fix(openapi): skip the app's general group, which is not a real device (#1435)
+- fix(lan): trust a light's own lan state over an old one from govee's cloud (#1438)
 
 ## v11.42.0 (2026-12-13)
 
