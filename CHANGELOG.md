@@ -16,6 +16,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - chore(deps): dependency updates
 - fix(sensors): show the h5106's readings on OpenAPI-only setups (#1296) (#1436) (@gna-phetsarath)
 - feat(sensors): show the h5106's PM2.5 reading and rating on OpenAPI-only setups (#1437) (@gna-phetsarath)
+- docs: link to the openapi control page
 
 ## v11.42.0 (2026-12-13)
 

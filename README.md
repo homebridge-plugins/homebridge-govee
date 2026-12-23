@@ -42,7 +42,7 @@ Homebridge plugin to integrate Govee devices into HomeKit
 
 - [Supported Devices](https://github.com/homebridge-plugins/homebridge-govee/wiki/Supported-Devices)
 - [Connection Methods](https://github.com/homebridge-plugins/homebridge-govee/wiki/Connection-Methods)
-  - OpenAPI Control
+  - [OpenAPI Control](https://github.com/homebridge-plugins/homebridge-govee/wiki/OpenAPI-Control)
   - [LAN Control](https://github.com/homebridge-plugins/homebridge-govee/wiki/LAN-Control)
   - [AWS Control](https://github.com/homebridge-plugins/homebridge-govee/wiki/AWS-Control)
   - [BLE Control](https://github.com/homebridge-plugins/homebridge-govee/wiki/Bluetooth-Control)
