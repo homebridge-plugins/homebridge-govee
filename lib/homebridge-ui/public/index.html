@@ -1008,7 +1008,7 @@
         const onlySel = $('sceneSelectedOnly').checked
         const sel = selectedSet()
         const picked = currentPicked()
-        return displayScenes().filter(s => (!cat || s.category === cat) && (!onlySel || pickerState.isSceneRowChecked(s, sel, picked)) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)))
+        return displayScenes().filter(s => (!cat || s.category === cat) && (!onlySel || pickerState.isSceneRowChecked(s, sel, picked)) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || (s.transport === 'lan' && 'lan'.includes(q))))
       }
 
       const readDeviceConfig = async (deviceId) => {
@@ -1074,6 +1074,7 @@
             : (scene.source === 'unmatched' ? 'text-bg-warning' : 'text-bg-secondary')
           const badges = el('span', { className: 'd-flex flex-wrap justify-content-end align-items-center gap-1 flex-shrink-0' }, [
             ...(isShared ? [el('span', { className: 'badge rounded-pill text-bg-light', text: 'Shared name', title: 'Allowlist matches by name — applies to both Built-in and Tap-to-Run while both sources are enabled.' })] : []),
+            ...(scene.transport === 'lan' ? [el('span', { className: 'badge rounded-pill text-bg-success', text: 'LAN', title: 'Sent over local LAN first (falls back to cloud if LAN is unavailable).' })] : []),
             el('span', { className: 'badge rounded-pill ' + categoryClass, text: scene.category }),
           ])
           listEl.appendChild(el('label', { className: 'list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3 mb-0 scene-row' }, [tick, badges]))
@@ -1204,9 +1205,18 @@
             const plural = n === 1 ? '' : 's'
             let sourceNote = ''
             if (res?.usesOpenApi) {
-              sourceNote = res.openApiLightCount > 0
-                ? `${n} OpenAPI scene${plural}`
-                : 'OpenAPI light scenes unavailable (check Homebridge log and restart)'
+              if (res.openApiLightCount > 0) {
+                if (res.lanLightCount > 0) {
+                  const openApiOnlyCount = Math.max(0, res.openApiLightCount - res.lanLightCount)
+                  sourceNote = openApiOnlyCount > 0
+                    ? `${n} scene${plural} (${res.lanLightCount} LAN-first, ${openApiOnlyCount} OpenAPI-only)`
+                    : `${n} scene${plural} (LAN-first)`
+                } else {
+                  sourceNote = `${n} OpenAPI scene${plural}`
+                }
+              } else {
+                sourceNote = 'OpenAPI light scenes unavailable (check Homebridge log and restart)'
+              }
               if (res.fromCache && res.liveFetchFailed) sourceNote += ' · Tap-to-Run scenes from cache (live fetch failed)'
               else if (res.fromCache) sourceNote += ' · Tap-to-Run scenes from cache'
               else if (res.liveFetchFailed) sourceNote += ' · Tap-to-Run live fetch failed'
