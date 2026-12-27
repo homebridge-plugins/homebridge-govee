@@ -54,7 +54,6 @@
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "npm run lint -- --fix",
-    "postinstall": "patch-package",
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test-coverage": "npm run test -- --coverage",
@@ -67,8 +66,7 @@
     "mqtt": "^5.18.1",
     "node-forge": "^1.4.6",
     "node-persist": "^4.0.4",
-    "p-queue": "^10.0.0",
-    "patch-package": "^8.0.1"
+    "p-queue": "^10.0.0"
   },
   "optionalDependencies": {
     "@stoprocent/bluetooth-hci-socket": "^2.3.0",
