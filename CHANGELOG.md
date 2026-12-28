@@ -10,6 +10,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(fan): show the right speed in home when an h7105 or h7107 reports its speed
 - fix(light): keep the newest on or off when a light or switch is tapped twice quickly
 - fix(http): stop waiting for a govee login or logout that is never answered
+- fix(http): let only the homebridge user read the saved govee certificate
 
 ## v11.43.2 (2026-12-28)
 
