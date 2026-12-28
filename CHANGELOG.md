@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 ### Changed
 
 - docs: use the new certified by homebridge badge in the readme
+- fix(lan): keep homebridge running when there is no network at startup
 
 ## v11.43.1 (2026-12-28)
 
