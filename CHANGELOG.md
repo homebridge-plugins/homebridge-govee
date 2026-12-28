@@ -12,6 +12,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(http): stop waiting for a govee login or logout that is never answered
 - fix(http): let only the homebridge user read the saved govee certificate
 - fix(heater): turn off a plug shown as a heater or cooler that is still on after a restart
+- fix(heater): turn off a plug shown as a heater or cooler when its sensor stops reporting
 
 ## v11.43.2 (2026-12-28)
 
