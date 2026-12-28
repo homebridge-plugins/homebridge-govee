@@ -45,7 +45,8 @@ describe('the deprecation warning of the aws library', () => {
     device.mockReset()
   })
 
-  it('is given when the library is used directly', () => {
+  // Node 22 does not have this warning yet
+  it.skipIf(Number.parseInt(process.versions.node) < 24)('is given when the library is used directly', () => {
     expect(errorOutput('device')).toContain('DEP0187')
   })
 

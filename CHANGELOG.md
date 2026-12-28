@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 
 - fix(install): stop running a script when the plugin is installed
 - chore(deps): dependency updates
+- test: expect the aws deprecation warning only on node.js 24 and newer
 
 ## v11.43.0 (2026-12-27)
 
