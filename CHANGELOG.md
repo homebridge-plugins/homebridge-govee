@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.43.3 (Pending Release)
+
+### Changed
+
+- fix(ble): send appliance and heater commands over bluetooth in the right format
+
 ## v11.43.2 (2026-12-28)
 
 ### Changed

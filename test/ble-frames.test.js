@@ -1,10 +1,14 @@
 import { Buffer } from 'node:buffer'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import BLEConnection from '../lib/connection/ble.js'
 import { buildCommand } from '../lib/utils/command-builder.js'
 import platformConsts from '../lib/utils/constants.js'
 import { generateCodeFromHexValues } from '../lib/utils/functions.js'
+
+// The real one looks for a bluetooth adapter as soon as it is loaded
+vi.mock('@stoprocent/noble', () => ({ default: {} }))
 
 /**
  * Govee bluetooth packets are always twenty bytes, and the last byte is the
@@ -35,11 +39,11 @@ function expectValidFrame(frame, description) {
 }
 
 /**
- * The bluetooth connection turns a command into a packet this way, so the test
- * builds it the same way rather than describing it a second time.
+ * The packet as the bluetooth connection itself makes it, so these checks cover
+ * the whole way from the command to the bytes that are written to the device.
  */
 function frameFor(bleParams) {
-  return generateCodeFromHexValues([0x33, bleParams.cmd, bleParams.data], true)
+  return BLEConnection.prototype.prepareCommandBuffer(bleParams)
 }
 
 describe('building a bluetooth packet', () => {
@@ -73,13 +77,58 @@ describe('the commands the plugin sends', () => {
     { cmd: 'stateHumi', value: 'on' },
     { cmd: 'stateHumi', value: 'off' },
     { cmd: 'statePuri', value: 'on' },
-    { cmd: 'stateHeat', value: 'on' },
-    { cmd: 'stateHeat', value: 'off' },
+    { cmd: 'stateHeat', value: true },
+    { cmd: 'stateHeat', value: false },
   ]
 
   it.each(simpleCommands)('builds a valid packet for $cmd $value', (params) => {
     const { bleParams } = buildCommand(params, { gvModel: 'H7100' })
     expectValidFrame(frameFor(bleParams), `${params.cmd} ${params.value}`)
+  })
+
+  // An appliance command reached the device as 30 bytes of nonsense, as it was
+  // decoded once when it was built and again when it was sent
+  const POWER_ON = '3301010000000000000000000000000000000033'
+  const POWER_OFF = '3301000000000000000000000000000000000032'
+  const readyMade = [
+    {
+      name: 'appliance on',
+      params: { cmd: 'ptReal', value: 'MwEBAAAAAAAAAAAAAAAAAAAAADM=' },
+      hex: POWER_ON,
+    },
+    {
+      name: 'appliance off',
+      params: { cmd: 'ptReal', value: 'MwEAAAAAAAAAAAAAAAAAAAAAADI=' },
+      hex: POWER_OFF,
+    },
+    {
+      name: 'multiSync',
+      params: { cmd: 'multiSync', value: 'MwEBAAAAAAAAAAAAAAAAAAAAADM=' },
+      hex: POWER_ON,
+    },
+    {
+      name: 'heater on',
+      params: { cmd: 'stateHeat', value: true },
+      hex: POWER_ON,
+    },
+    {
+      name: 'heater off',
+      params: { cmd: 'stateHeat', value: false },
+      hex: POWER_OFF,
+    },
+    {
+      name: 'scene',
+      params: {
+        cmd: 'rgbScene',
+        value: [undefined, 'MwUEzwAAAAAAAAAAAAAAAAAAAP0='],
+      },
+      hex: '330504cf000000000000000000000000000000fd',
+    },
+  ]
+
+  it.each(readyMade)('sends the exact twenty bytes for $name', ({ params, hex }) => {
+    const { bleParams } = buildCommand(params, { gvModel: 'H7100' })
+    expect(frameFor(bleParams).toString('hex')).toBe(hex)
   })
 
   it('builds a valid colour packet for every light model', () => {
