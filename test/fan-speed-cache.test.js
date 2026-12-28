@@ -4,6 +4,7 @@ import deviceFanH1370 from '../lib/device/fan-H1370.js'
 import deviceFanH7100 from '../lib/device/fan-H7100.js'
 import deviceFanH7105 from '../lib/device/fan-H7105.js'
 import deviceFanH7107 from '../lib/device/fan-H7107.js'
+import { generateCodeFromHexValues } from '../lib/utils/functions.js'
 import { makeAccessory, makePlatform } from './harness.js'
 
 /**
@@ -94,4 +95,59 @@ describe('the fan speed cache', () => {
       expect(device.cacheSpeed).toBe(8)
     },
   )
+})
+
+/**
+ * The fan reports its speed as a step, and HomeKit wants a percentage. The step
+ * went to HomeKit as it was on the twelve step fans, so a fan on full showed 12%.
+ */
+describe('a speed the fan reports itself', () => {
+  // The H1370 reports its speed in a frame of its own
+  const REPORTING_FANS = FANS.filter(fan => fan.name !== 'H1370')
+
+  function report(device, step) {
+    device.externalUpdate({
+      source: 'AWS',
+      commands: [
+        generateCodeFromHexValues([0xAA, 0x05, 0x01, step]),
+      ],
+    })
+  }
+
+  function shown(device) {
+    return device.service.getCharacteristic('RotationSpeed').value
+  }
+
+  it.each(REPORTING_FANS)('is shown as a percentage on the $name', ({ name, Handler, steps }) => {
+    const { device } = build(Handler, makeRestoredAccessory(name, 0))
+
+    report(device, steps)
+    expect(shown(device)).toBe(100)
+    expect(device.cacheSpeed).toBe(steps)
+
+    report(device, steps / 2)
+    expect(shown(device)).toBe(50)
+    expect(device.cacheSpeed).toBe(steps / 2)
+  })
+
+  it.each(REPORTING_FANS)('reads back every speed Home can set on the $name', async ({ name, Handler, steps }) => {
+    for (let step = 1; step <= steps; step += 1) {
+      const { device, sent } = build(Handler, makeRestoredAccessory(name, 0))
+      report(device, step)
+
+      // Home sending back what it was just shown must not change the speed
+      await device.internalSpeedUpdate(shown(device))
+      expect(sent, `step ${step}`).toHaveLength(0)
+    }
+  })
+
+  it.each(REPORTING_FANS)('is ignored on the $name when it is not a speed the fan has', ({ name, Handler, steps }) => {
+    const { device } = build(Handler, makeRestoredAccessory(name, 50))
+
+    report(device, 0)
+    report(device, steps + 1)
+
+    expect(shown(device)).toBe(50)
+    expect(device.cacheSpeed).toBe(steps / 2)
+  })
 })
