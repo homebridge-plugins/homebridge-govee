@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 ### Changed
 
 - fix(install): stop running a script when the plugin is installed
+- chore(deps): dependency updates
 
 ## v11.43.0 (2026-12-27)
 
