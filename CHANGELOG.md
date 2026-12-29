@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 
 - chore(deps): update the antfu eslint config to v11
 - fix(ui): show device names, ids and addresses as plain text in the settings page
+- fix(lan): ignore a network scan answer without a normal device id and model
 
 ## v11.43.6 (2026-12-29)
 
