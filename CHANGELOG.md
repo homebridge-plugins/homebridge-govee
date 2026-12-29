@@ -17,6 +17,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(platform): stop reading the folder with saved device details every two minutes
 - fix: use the modes each heater, purifier and ice maker lists over the govee api
 - fix(heater): show a plug shown as a heater or cooler as on when it is turned on by hand
+- chore(deps): dependency updates
 
 ## v11.43.2 (2026-12-28)
 

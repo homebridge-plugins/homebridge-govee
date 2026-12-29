@@ -64,7 +64,7 @@
     "aws-iot-device-sdk": "^2.2.16",
     "axios": "^1.23.0",
     "mqtt": "^5.18.1",
-    "node-forge": "^1.5.0",
+    "node-forge": "^1.6.0",
     "node-persist": "^4.0.4",
     "p-queue": "^10.0.0"
   },
