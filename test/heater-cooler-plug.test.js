@@ -70,6 +70,7 @@ function restore({ name, Handler }, { active = 1, currentState = 0, temp }) {
     room,
     sent,
     tapActive: value => service.getCharacteristic('Active').setHandler(value),
+    active: () => service.getCharacteristic('Active').value,
     shown: () => service.getCharacteristic('CurrentHeaterCoolerState').value,
   }
 }
@@ -168,5 +169,47 @@ describe.each(KINDS)('a plug shown as a $name, while running', (kind) => {
     await nextCheck()
 
     expect(sent).toEqual(['off', 'off'])
+  })
+})
+
+describe.each(KINDS)('a plug shown as a $name, turned on by hand', (kind) => {
+  it('is shown as on, and turned off once the room does not need it', async () => {
+    const { active, device, room, sent, shown } = restore(kind, { active: 0, temp: kind.needsIt })
+    await firstCheck()
+
+    device.externalUpdate({ state: 'on' })
+    expect(active()).toBe(1)
+    expect(shown()).toBe(kind.runningState)
+
+    room.temp = kind.hadEnough
+    await nextCheck()
+    expect(sent).toEqual(['off'])
+  })
+
+  it('is shown as off again when it is turned off by hand, and stays off', async () => {
+    const { active, device, sent, shown } = restore(kind, { active: 0, temp: kind.needsIt })
+    await firstCheck()
+
+    device.externalUpdate({ state: 'on' })
+    device.externalUpdate({ state: 'off' })
+    expect(active()).toBe(0)
+    expect(shown()).toBe(0)
+
+    await nextCheck()
+    expect(sent).toEqual([])
+  })
+
+  it('does not believe an old "on" just after the tile was turned off, but does later', async () => {
+    const { active, device, tapActive } = restore(kind, { currentState: kind.runningState, temp: kind.needsIt })
+    await firstCheck()
+    await tapActive(0)
+    device.externalUpdate({ state: 'on' })
+    expect(device.cacheState).toBe('off')
+
+    // The "off" was lost on the way, and the plug is still on
+    await vi.advanceTimersByTimeAsync(10000)
+    device.externalUpdate({ state: 'on' })
+    expect(device.cacheState).toBe('on')
+    expect(active()).toBe(1)
   })
 })
