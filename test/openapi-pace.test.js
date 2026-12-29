@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events'
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import platformLang from '../lib/utils/lang-en.js'
@@ -12,6 +14,15 @@ import { FakeAccessory, makePlatform } from './harness.js'
 const request = vi.hoisted(() => vi.fn())
 vi.mock('axios', () => ({ default: request }))
 
+// The AWS connection, which a test can make and break
+let connection
+vi.mock('aws-iot-device-sdk', () => ({
+  device: () => {
+    connection = new EventEmitter()
+    return connection
+  },
+}))
+
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
@@ -19,10 +30,12 @@ const MINUTE = 60 * SECOND
 // copy to start from nothing
 let GoveePlatform
 let OpenApiClient
+let AwsClient
 beforeEach(async () => {
   vi.resetModules()
   request.mockReset()
   OpenApiClient = (await import('../lib/connection/openapi.js')).default
+  AwsClient = (await import('../lib/connection/aws.js')).default
   GoveePlatform = (await import('../lib/platform.js')).default
   vi.useFakeTimers()
 })
@@ -34,8 +47,9 @@ afterEach(() => {
 })
 
 // Runs the plugin's own timer, with only the requests to Govee being fake
-function start(deviceCount, { config = {}, context = {} } = {}) {
+function start(deviceCount, { config = {}, context = {}, awsDevices = 0 } = {}) {
   const harness = makePlatform()
+  harness.log.debugWarn = harness.log.debug
   platform = new GoveePlatform(harness.log, { apiKey: 'test-key', ...config }, {
     ...harness.api,
     hap: {
@@ -46,12 +60,20 @@ function start(deviceCount, { config = {}, context = {} } = {}) {
   })
   for (let i = 0; i < deviceCount; i += 1) {
     const accessory = new FakeAccessory(`Device ${i}`, `uuid-${i}`)
-    Object.assign(accessory.context, { gvDeviceId: `AA:${i}`, gvModel: 'H5080', useOpenApiControl: true }, context)
+    Object.assign(accessory.context, {
+      gvDeviceId: `AA:${i}`,
+      gvModel: 'H5080',
+      useOpenApiControl: true,
+      useAwsControl: i < awsDevices,
+    }, context)
     platform.applyAccessoryLogging(accessory)
     platform.configureAccessory(accessory)
   }
   platform.openApiClient = new OpenApiClient(platform)
   platform.openApiClient.connectMQTT = async () => {}
+  if (awsDevices > 0) {
+    platform.awsClient = new AwsClient(platform, { key: 'key', cert: 'cert' })
+  }
   platform.startCloudSync({ openApiNeeded: true, awsNeeded: false })
   return harness.log
 }
@@ -171,5 +193,84 @@ describe('how often the devices without AWS are asked for their state', () => {
       context: { useAwsControl: true },
     })
     expect(platform.openApiNextSync - Date.now()).toBeLessThan(30 * SECOND)
+  })
+})
+
+describe('devices that have AWS, while that connection is down', () => {
+  const asked = () => request.mock.calls.map(([options]) => options.data.payload.device)
+
+  beforeEach(() => {
+    request.mockImplementation(answer)
+  })
+
+  it('are asked for over the OpenAPI when AWS cannot be reached at all', async () => {
+    start(2, { awsDevices: 1 })
+    await vi.advanceTimersByTimeAsync(2 * MINUTE - 1)
+    expect(asked()).not.toContain('AA:0')
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(asked().filter(id => id === 'AA:0')).toHaveLength(1)
+  })
+
+  it('are left alone while AWS works, and after a short drop', async () => {
+    start(1, { awsDevices: 1 })
+    connection.emit('connect')
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    connection.emit('close')
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    connection.emit('connect')
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it.each(['close', 'offline', 'error'])('are asked for from two minutes after "%s" until AWS is back', async (event) => {
+    start(1, { awsDevices: 1 })
+    connection.emit('connect')
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    connection.emit(event, new Error('lost'))
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    // A new try that fails does not start the two minutes again
+    connection.emit('close')
+    await vi.advanceTimersByTimeAsync(MINUTE - 1)
+    expect(request).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(MINUTE + 1)
+    expect(request).toHaveBeenCalledTimes(3)
+
+    connection.emit('connect')
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['H5082', 'H5089'])('are left alone when it is a double socket (%s)', async (gvModel) => {
+    start(1, {
+      awsDevices: 1,
+      context: { gvModel },
+    })
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('are counted, so a day without AWS stays below the daily limit', async () => {
+    start(40, { awsDevices: 38 })
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE - 1)
+
+    expect(new Set(asked()).size).toBe(40)
+    expect(request.mock.calls.length).toBeLessThanOrEqual(9000)
+  })
+
+  it('stay below the daily limit when AWS keeps coming and going', async () => {
+    start(40, { awsDevices: 38 })
+    for (let minutes = 0; minutes < 24 * 60; minutes += 4) {
+      connection.emit('connect')
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      connection.emit('close')
+      await vi.advanceTimersByTimeAsync(3 * MINUTE)
+    }
+
+    expect(new Set(asked()).size).toBe(40)
+    expect(request.mock.calls.length).toBeLessThanOrEqual(9000)
   })
 })
