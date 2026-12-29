@@ -11,6 +11,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(lan): ignore a network scan answer without a normal device id and model
 - fix(sensors): show thermometer readings when only an API key is used
 - fix(appliance): keep a composter or plain fan tile in step with the device
+- fix(heater): put the speed of a heater back when a new speed could not be sent
 
 ## v11.43.6 (2026-12-29)
 
