@@ -850,94 +850,101 @@
           option.value = a.context.gvDeviceId
           deviceSelect.add(option)
         })
+        // Names, ids and addresses come from the devices themselves, so they are
+        // only ever put on the page as text
         showDeviceInfo = async hbDeviceId => {
           homebridge.showSpinner()
           const thisAcc = cachedAccessories.find(x => x.context.gvDeviceId === hbDeviceId)
           const context = thisAcc.context
-          document.getElementById('displayName').innerHTML = thisAcc.displayName
-          document.getElementById('deviceId').innerHTML = context.gvDeviceId || 'N/A'
-          document.getElementById('model').innerHTML = context.gvModel || 'N/A'
+          document.getElementById('displayName').textContent = thisAcc.displayName
+          document.getElementById('deviceId').textContent = context.gvDeviceId || 'N/A'
+          document.getElementById('model').textContent = context.gvModel || 'N/A'
           if (context.hasAwsControl) {
-            document.getElementById('aws_supported').innerHTML = 'Yes'
-            document.getElementById('aws_enabled').innerHTML = context.useAwsControl ? 'Yes' : 'No'
+            document.getElementById('aws_supported').textContent = 'Yes'
+            document.getElementById('aws_enabled').textContent = context.useAwsControl ? 'Yes' : 'No'
             document.getElementById('row_aws_enabled').style.display = 'table-row'
           } else {
-            document.getElementById('aws_supported').innerHTML = 'No'
+            document.getElementById('aws_supported').textContent = 'No'
             document.getElementById('row_aws_enabled').style.display = 'none'
           }
           if (context.hasBleControl) {
-            document.getElementById('ble_supported').innerHTML = 'Yes'
-            document.getElementById('ble_enabled').innerHTML = context.useBleControl ? 'Yes' : 'No'
-            document.getElementById('ble_address').innerHTML = context.bleAddress
-            document.getElementById('ble_name').innerHTML = context.bleName
+            document.getElementById('ble_supported').textContent = 'Yes'
+            document.getElementById('ble_enabled').textContent = context.useBleControl ? 'Yes' : 'No'
+            document.getElementById('ble_address').textContent = context.bleAddress
+            document.getElementById('ble_name').textContent = context.bleName
             document.getElementById('row_ble_enabled').style.display = 'table-row'
             document.getElementById('row_ble_address').style.display = 'table-row'
             document.getElementById('row_ble_name').style.display = 'table-row'
           } else {
-            document.getElementById('ble_supported').innerHTML = 'No'
+            document.getElementById('ble_supported').textContent = 'No'
             document.getElementById('row_ble_enabled').style.display = 'none'
             document.getElementById('row_ble_address').style.display = 'none'
             document.getElementById('row_ble_name').style.display = 'none'
           }
           if (context.hasOpenApiControl) {
-            document.getElementById('openapi_supported').innerHTML = 'Yes'
-            document.getElementById('openapi_enabled').innerHTML = context.useOpenApiControl ? 'Yes' : 'No'
+            document.getElementById('openapi_supported').textContent = 'Yes'
+            document.getElementById('openapi_enabled').textContent = context.useOpenApiControl ? 'Yes' : 'No'
             document.getElementById('row_openapi_enabled').style.display = 'table-row'
           } else {
-            document.getElementById('openapi_supported').innerHTML = 'No'
+            document.getElementById('openapi_supported').textContent = 'No'
             document.getElementById('row_openapi_enabled').style.display = 'none'
           }
           if (context.hasLanControl) {
-            document.getElementById('lan_supported').innerHTML = 'Yes'
-            document.getElementById('lan_enabled').innerHTML = context.useLanControl ? 'Yes' : 'No'
+            document.getElementById('lan_supported').textContent = 'Yes'
+            document.getElementById('lan_enabled').textContent = context.useLanControl ? 'Yes' : 'No'
             document.getElementById('row_lan_enabled').style.display = 'table-row'
             if (context.useLanControl && context.ipAddress) {
-              document.getElementById('ip_address').innerHTML = context.ipAddress
+              document.getElementById('ip_address').textContent = context.ipAddress
               document.getElementById('row_ip_address').style.display = 'table-row'
             } else {
               document.getElementById('row_ip_address').style.display = 'none'
             }
           } else {
-            document.getElementById('lan_supported').innerHTML = 'No'
+            document.getElementById('lan_supported').textContent = 'No'
             document.getElementById('row_lan_enabled').style.display = 'none'
             document.getElementById('row_ip_address').style.display = 'none'
           }
           if (context.supportedCmds && Array.isArray(context.supportedCmds)) {
-            document.getElementById('supported_cmds').innerHTML = context.supportedCmds.join(', ')
+            document.getElementById('supported_cmds').textContent = context.supportedCmds.join(', ')
             document.getElementById('row_supported_cmds').style.display = 'table-row'
           } else {
             document.getElementById('row_supported_cmds').style.display = 'none'
           }
-          document.getElementById('firmware').innerHTML = context.firmware
+          document.getElementById('firmware').textContent = context.firmware
             ? context.firmware
             : 'N/A'
-          document.getElementById('hardware').innerHTML = context.hardware
+          document.getElementById('hardware').textContent = context.hardware
             ? context.hardware
             : 'N/A'
           if (context?.supportedCmdsOpts?.colorTem?.range?.min) {
-            document.getElementById('kelvin_range').innerHTML =
+            document.getElementById('kelvin_range').textContent =
               context.supportedCmdsOpts.colorTem.range.min + 'K - ' + context.supportedCmdsOpts.colorTem.range.max + 'K'
             document.getElementById('row_kelvin_range').style.display = 'table-row'
           } else {
             document.getElementById('row_kelvin_range').style.display = 'none'
           }
           if (context.maxTemp) {
-            document.getElementById('temp_range').innerHTML =
+            document.getElementById('temp_range').textContent =
               context.minTemp + '°C - ' + context.maxTemp + '°C'
             document.getElementById('row_temp_range').style.display = 'table-row'
           } else {
             document.getElementById('row_temp_range').style.display = 'none'
           }
           if (context.maxHumi) {
-            document.getElementById('humi_range').innerHTML =
+            document.getElementById('humi_range').textContent =
               context.minHumi + '% - ' + context.maxHumi + '%'
             document.getElementById('row_humi_range').style.display = 'table-row'
           } else {
             document.getElementById('row_humi_range').style.display = 'none'
           }
-          document.getElementById('image').innerHTML = context.image
-            ? '<img src="' + context.image + '" style="width: 150px;">'
-            : ''
+          const imageCell = document.getElementById('image')
+          imageCell.textContent = ''
+          if (context.image) {
+            const image = document.createElement('img')
+            image.src = context.image
+            image.style.width = '150px'
+            imageCell.appendChild(image)
+          }
           document.getElementById('deviceTable').style.display = 'inline-table'
           const configBlocks = await getConfigBlocks()
           const configEntry = findInConfig(configBlocks[0], context.gvDeviceId)
