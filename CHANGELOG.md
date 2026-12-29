@@ -17,6 +17,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(openapi): wait longer before asking again when govee says there were too many requests
 - fix(openapi): ask for states less often with many devices, to stay within govee's daily limit
 - fix(openapi): keep the last known state when govee sends an empty value
+- fix(heater): clear the error on a heater's fan tile when a new speed could not be sent
 
 ## v11.43.6 (2026-12-29)
 
