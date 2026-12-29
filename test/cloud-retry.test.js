@@ -353,6 +353,16 @@ describe('the govee cloud not being there at start-up', () => {
   })
 })
 
+describe('the folder with saved device details', () => {
+  it('is not read again and again while homebridge runs', async () => {
+    const { instance } = await startPlatform({}, ACCOUNT)
+    const read = vi.spyOn(instance.storageData, 'readDirectory')
+    await pass(10 * MINUTE)
+
+    expect(read).not.toHaveBeenCalled()
+  })
+})
+
 describe('which failures are tried again', () => {
   it.each([
     {

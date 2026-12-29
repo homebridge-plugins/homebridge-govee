@@ -14,6 +14,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(heater): turn off a plug shown as a heater or cooler that is still on after a restart
 - fix(heater): turn off a plug shown as a heater or cooler when its sensor stops reporting
 - fix(platform): keep trying to reach the govee cloud when it is not there at startup
+- fix(platform): stop reading the folder with saved device details every two minutes
 
 ## v11.43.2 (2026-12-28)
 
