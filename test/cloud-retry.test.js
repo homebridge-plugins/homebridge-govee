@@ -1,12 +1,13 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import storage from 'node-persist'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isTemporaryFailure } from '../lib/utils/functions.js'
 import platformLang from '../lib/utils/lang-en.js'
-import { FakeAccessory, makePlatform } from './harness.js'
+import { deleteFolders, FakeAccessory, makePlatform } from './harness.js'
 
 /**
  * After a power cut, Homebridge is often ready before the internet. Govee's
@@ -132,6 +133,7 @@ function openApiDevice() {
 
 const tempDirs = []
 const running = []
+const cloudWork = []
 
 // The platform keeps its device lists at module level, so each test loads a
 // fresh copy to start from nothing
@@ -158,12 +160,13 @@ beforeEach(async () => {
   })
 })
 
-afterEach(() => {
+afterEach(async () => {
   running.splice(0).forEach(instance => instance.pluginShutdown())
+  cloudWork.splice(0)
   vi.clearAllTimers()
   vi.useRealTimers()
   vi.restoreAllMocks()
-  tempDirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
+  await deleteFolders(tempDirs.splice(0))
 })
 
 /**
@@ -203,6 +206,16 @@ async function startPlatform(govee, config, cached = []) {
   const connectMQTT = vi.spyOn(OpenApiClient.prototype, 'connectMQTT').mockImplementation(async () => {})
   vi.spyOn(OpenApiClient.prototype, 'getState').mockImplementation(async () => ({}))
 
+  // Save files at once. The queue for this waits for a timer when another save is
+  // not done yet, and `pass` holds the timers until the saves are done. Its
+  // timer still runs, every second, so make that rare
+  const { create } = storage
+  vi.spyOn(storage, 'create').mockImplementation(options => create.call(storage, {
+    ...options,
+    writeQueue: false,
+    writeQueueIntervalMs: 24 * 60 * MINUTE,
+  }))
+
   const storagePath = mkdtempSync(join(tmpdir(), 'govee-cloud-retry-'))
   tempDirs.push(storagePath)
   const harness = makePlatform()
@@ -225,6 +238,8 @@ async function startPlatform(govee, config, cached = []) {
   }
   const instance = new GoveePlatform(harness.log, { bleDisable: true, lanDisable: true, ...config }, api)
   running.push(instance)
+  // In this order, as a retry starts the cloud sync
+  cloudWork.push(vi.spyOn(instance, 'retryCloud'), vi.spyOn(instance, 'startCloudSync'))
   cached.forEach(accessory => instance.configureAccessory(accessory))
   await instance.pluginSetup()
   return {
@@ -239,11 +254,23 @@ async function startPlatform(govee, config, cached = []) {
   }
 }
 
-// The set-up also writes files, which takes real time and not the fake timers
+async function cloudWorkDone() {
+  for (const { mock } of cloudWork) {
+    await Promise.allSettled(mock.results.map(result => result.value))
+  }
+}
+
+/**
+ * Let time go by. A retry also uses files, which takes real time and not the
+ * fake timers. So this goes from one timer to the next, and the clock stands
+ * still until the work of each is done, however slow the disk is.
+ */
 async function pass(ms) {
-  await vi.advanceTimersByTimeAsync(ms)
-  for (let i = 0; i < 20; i++) {
-    await new Promise(resolve => setImmediate(resolve))
+  const timeIsUp = vi.fn()
+  setTimeout(timeIsUp, ms)
+  while (timeIsUp.mock.calls.length === 0) {
+    await vi.advanceTimersToNextTimerAsync()
+    await cloudWorkDone()
   }
 }
 
@@ -267,8 +294,7 @@ describe('the govee cloud not being there at start-up', () => {
 
     govee.http = undefined
     await pass(MINUTE)
-    await vi.waitFor(() => expect(leakSensor.control).toBeDefined())
-    await pass(0)
+    expect(leakSensor.control).toBeDefined()
 
     // The cached tile is used again, and only the plug is new
     expect(registered.map(accessory => accessory.UUID)).toEqual([`uuid-${PLUG}`])
@@ -304,9 +330,8 @@ describe('the govee cloud not being there at start-up', () => {
 
     govee.openApi = undefined
     await pass(MINUTE)
-    await vi.waitFor(() => expect(plug.context.useOpenApiControl).toBe(true))
-    await pass(0)
 
+    expect(plug.context.useOpenApiControl).toBe(true)
     expect(plug.control).toBe(control)
     expect(plug.context.useAwsControl).toBe(true)
     expect(timesSetUp(log, PLUG)).toBe(1)
@@ -328,8 +353,8 @@ describe('the govee cloud not being there at start-up', () => {
 
     govee.http = undefined
     await pass(MINUTE)
-    await vi.waitFor(() => expect(plug.context.useAwsControl).toBe(true))
 
+    expect(plug.context.useAwsControl).toBe(true)
     expect(plug.control).toBe(control)
     expect(plug.context.useLanControl).toBe(true)
     expect(timesSetUp(log, PLUG)).toBe(1)

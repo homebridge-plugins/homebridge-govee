@@ -1,12 +1,12 @@
 import { Buffer } from 'node:buffer'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import platformLang from '../lib/utils/lang-en.js'
-import { FakeAccessory, makePlatform } from './harness.js'
+import { deleteFolders, FakeAccessory, makePlatform } from './harness.js'
 
 /**
  * After a power cut, Homebridge can start before the Wi-Fi and the lights are
@@ -100,9 +100,9 @@ beforeEach(async () => {
   GoveePlatform = (await import('../lib/platform.js')).default
 })
 
-afterEach(() => {
+afterEach(async () => {
   running.splice(0).forEach(instance => instance.pluginShutdown())
-  tempDirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
+  await deleteFolders(tempDirs.splice(0))
   vi.restoreAllMocks()
 })
 

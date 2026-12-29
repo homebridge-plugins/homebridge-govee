@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import platformLang from '../lib/utils/lang-en.js'
 import { holdTiles, releaseTile } from '../lib/utils/unconnected-tile.js'
-import { FakeAccessory, makePlatform } from './harness.js'
+import { deleteFolders, FakeAccessory, makePlatform } from './harness.js'
 
 /**
  * Start-up while a part of Govee's cloud cannot be reached.
@@ -99,17 +99,10 @@ beforeEach(async () => {
   GoveePlatform = (await import('../lib/platform.js')).default
 })
 
-afterEach(() => {
+afterEach(async () => {
   running.splice(0).forEach(instance => instance.pluginShutdown())
   vi.restoreAllMocks()
-  // Start-up can still be writing its cache here, and then a delete has to be
-  // tried again
-  tempDirs.splice(0).forEach(dir => rmSync(dir, {
-    force: true,
-    maxRetries: 10,
-    recursive: true,
-    retryDelay: 20,
-  }))
+  await deleteFolders(tempDirs.splice(0))
 })
 
 /**

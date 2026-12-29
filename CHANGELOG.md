@@ -20,6 +20,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(heater): clear the error on a heater's fan tile when a new speed could not be sent
 - fix(openapi): get states over the api for devices on AWS while the AWS connection is down
 - fix(openapi): keep to the wait after too many requests when a saved device is not set up
+- test: keep the cloud retry tests from failing when the disk is slow
 
 ## v11.43.6 (2026-12-29)
 

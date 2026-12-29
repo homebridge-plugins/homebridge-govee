@@ -1,3 +1,5 @@
+import { promises } from 'node:fs'
+
 /**
  * A stand-in for Homebridge, good enough to build a device and look at what it
  * created.
@@ -340,6 +342,20 @@ export function makeAccessory(model, context = {}) {
   accessory.logDebug = recorder()
   accessory.logDebugWarn = recorder()
   return accessory
+}
+
+/**
+ * Delete the folders a test made. The plugin can still be writing a file there,
+ * and then a delete has to be tried again. `rmSync` has the same options, but
+ * on Node 26 it gives up at once.
+ */
+export async function deleteFolders(folders) {
+  await Promise.all(folders.map(folder => promises.rm(folder, {
+    force: true,
+    maxRetries: 10,
+    recursive: true,
+    retryDelay: 20,
+  })))
 }
 
 export { deviceIdFor, FakeAccessory, FakeService, nameProxy }
