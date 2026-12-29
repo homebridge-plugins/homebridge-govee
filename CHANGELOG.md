@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.43.5 (Pending Release)
+
+### Changed
+
+- fix(platform): hide private details in the log lines that ask to be reported on github
+
 ## v11.43.4 (2026-12-29)
 
 ### Changed
