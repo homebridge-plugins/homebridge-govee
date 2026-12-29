@@ -19,6 +19,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(openapi): keep the last known state when govee sends an empty value
 - fix(heater): clear the error on a heater's fan tile when a new speed could not be sent
 - fix(openapi): get states over the api for devices on AWS while the AWS connection is down
+- fix(openapi): keep to the wait after too many requests when a saved device is not set up
 
 ## v11.43.6 (2026-12-29)
 

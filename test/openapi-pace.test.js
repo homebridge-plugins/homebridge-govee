@@ -47,7 +47,7 @@ afterEach(() => {
 })
 
 // Runs the plugin's own timer, with only the requests to Govee being fake
-function start(deviceCount, { config = {}, context = {}, awsDevices = 0 } = {}) {
+function start(deviceCount, { config = {}, context = {}, awsDevices = 0, setUp = true } = {}) {
   const harness = makePlatform()
   harness.log.debugWarn = harness.log.debug
   platform = new GoveePlatform(harness.log, { apiKey: 'test-key', ...config }, {
@@ -66,7 +66,10 @@ function start(deviceCount, { config = {}, context = {}, awsDevices = 0 } = {}) 
       useOpenApiControl: true,
       useAwsControl: i < awsDevices,
     }, context)
-    platform.applyAccessoryLogging(accessory)
+    // A saved accessory has no log functions until its device is set up
+    if (setUp) {
+      platform.applyAccessoryLogging(accessory)
+    }
     platform.configureAccessory(accessory)
   }
   platform.openApiClient = new OpenApiClient(platform)
@@ -138,6 +141,31 @@ describe('when govee says there were too many requests', () => {
 
     expect(request).toHaveBeenCalledTimes(6)
     expect(warnings(log)).toEqual([])
+  })
+})
+
+describe('a saved accessory that was not set up, when govee refuses the request for it', () => {
+  it('does not stop the wait after too many requests', async () => {
+    request.mockImplementation(() => Promise.resolve({
+      data: { code: 429 },
+    }))
+    const log = start(2, { setUp: false })
+    await vi.advanceTimersByTimeAsync(3 * MINUTE - 1)
+
+    expect(warnings(log)).toEqual([1, 2].map(minutes => `[OPENAPI] %s. ${platformLang.openApiLimit(minutes)}`))
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not stop the round for the other devices', async () => {
+    request.mockImplementation(() => Promise.resolve({
+      data: { code: 400, message: 'Device is offline' },
+    }))
+    const log = start(2, { setUp: false })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(warnings(log)).toEqual([])
+    expect(log.entries.filter(({ level, args }) => level === 'debug' && args.includes('Device 0'))).toHaveLength(1)
   })
 })
 
