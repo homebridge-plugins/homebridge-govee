@@ -130,7 +130,7 @@
       "openApiRefreshTime": {
         "title": "OpenAPI Refresh Interval",
         "type": "integer",
-        "description": "An interval (in seconds) in which your OpenAPI devices will refresh with the plugin. Must be 30 or more. Only applies to devices without an active AWS connection.",
+        "description": "An interval (in seconds) in which your OpenAPI devices will refresh with the plugin. Must be 30 or more. Only applies to devices without an active AWS connection. With many of these devices the plugin asks less often, to stay within the daily limit of Govee.",
         "placeholder": 30,
         "minimum": 30,
         "condition": {

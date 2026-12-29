@@ -118,3 +118,58 @@ describe('when govee says there were too many requests', () => {
     expect(warnings(log)).toEqual([])
   })
 })
+
+describe('how often the devices without AWS are asked for their state', () => {
+  beforeEach(() => {
+    request.mockImplementation(answer)
+  })
+
+  it.each([
+    [1, 30],
+    [3, 30],
+    [4, 60],
+    [10, 120],
+    [40, 390],
+  ])('with %i devices it is every %i seconds', async (devices, seconds) => {
+    start(devices)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(request).toHaveBeenCalledTimes(devices)
+
+    await vi.advanceTimersByTimeAsync(seconds * SECOND - 1)
+    expect(request).toHaveBeenCalledTimes(devices)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(request).toHaveBeenCalledTimes(devices * 2)
+  })
+
+  it('stays below the daily limit of govee', async () => {
+    start(10)
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE - 1)
+
+    expect(request.mock.calls.length).toBeLessThanOrEqual(9000)
+  })
+
+  it('leaves a slower setting of the user alone', async () => {
+    start(4, {
+      config: { openApiRefreshTime: 300 },
+    })
+    await vi.advanceTimersByTimeAsync(300 * SECOND)
+
+    expect(request).toHaveBeenCalledTimes(8)
+  })
+
+  it('does not skip a turn when the timer is a few milliseconds early', async () => {
+    start(1)
+    await vi.advanceTimersByTimeAsync(0)
+    vi.setSystemTime(Date.now() - 5)
+    await vi.advanceTimersByTimeAsync(30 * SECOND)
+
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not count devices that have AWS', async () => {
+    start(40, {
+      context: { useAwsControl: true },
+    })
+    expect(platform.openApiNextSync - Date.now()).toBeLessThan(30 * SECOND)
+  })
+})

@@ -15,6 +15,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(platform): start the local network updates when the AWS server cannot be reached
 - fix(platform): refuse a tap on a saved device that is not connected yet, instead of ignoring it
 - fix(openapi): wait longer before asking again when govee says there were too many requests
+- fix(openapi): ask for states less often with many devices, to stay within govee's daily limit
 
 ## v11.43.6 (2026-12-29)
 
