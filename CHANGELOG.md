@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.43.6 (Pending Release)
+
+### Changed
+
+- fix(ble): hide the bluetooth address in the log line that asks to be reported on github
+
 ## v11.43.5 (2026-12-29)
 
 ### Changed
