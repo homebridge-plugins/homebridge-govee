@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 
 - fix(platform): hide private details in the log lines that ask to be reported on github
 - fix(valve): keep trying to turn off a plug shown as a valve when its time is over
+- fix(platform): keep the devices in homekit when govee gives an empty device list
 
 ## v11.43.4 (2026-12-29)
 

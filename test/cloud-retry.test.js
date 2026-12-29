@@ -168,7 +168,7 @@ afterEach(() => {
 
 /**
  * Run start-up. `govee.http` and `govee.openApi` hold the error each one gives,
- * or nothing while it works.
+ * or nothing while it works. `govee.devices` replaces the account's device list.
  */
 async function startPlatform(govee, config, cached = []) {
   const login = vi.spyOn(HttpClient.prototype, 'login').mockImplementation(async () => {
@@ -190,7 +190,7 @@ async function startPlatform(govee, config, cached = []) {
     if (govee.http) {
       throw govee.http()
     }
-    return accountDevices()
+    return govee.devices ?? accountDevices()
   })
   const openApiList = vi.spyOn(OpenApiClient.prototype, 'getDevices').mockImplementation(async () => {
     if (govee.openApi) {
@@ -207,6 +207,7 @@ async function startPlatform(govee, config, cached = []) {
   tempDirs.push(storagePath)
   const harness = makePlatform()
   const registered = []
+  const removed = []
   const api = {
     ...harness.api,
     hap: {
@@ -220,6 +221,7 @@ async function startPlatform(govee, config, cached = []) {
     },
     versionGreaterOrEqual: () => true,
     registerPlatformAccessories: (_name, _alias, added) => registered.push(...added),
+    unregisterPlatformAccessories: (_name, _alias, gone) => removed.push(...gone),
   }
   const instance = new GoveePlatform(harness.log, { bleDisable: true, lanDisable: true, ...config }, api)
   running.push(instance)
@@ -233,6 +235,7 @@ async function startPlatform(govee, config, cached = []) {
     login,
     openApiList,
     registered,
+    removed,
   }
 }
 
@@ -350,6 +353,42 @@ describe('the govee cloud not being there at start-up', () => {
 
     expect(instance.isShuttingDown).toBe(true)
     expect(login).not.toHaveBeenCalled()
+  })
+})
+
+describe('the govee cloud giving a list at start-up without', () => {
+  const OTHER = 'AA:BB:CC:DD:EE:FF:10:03'
+
+  // A light found over LAN, and two devices only the cloud ever had
+  async function startWith(devices) {
+    vi.spyOn(LanClient.prototype, 'getDevices').mockImplementation(async function () {
+      this.lanDevices.push({ device: OTHER, ip: '192.0.2.1', sku: 'H6102' })
+      return this.lanDevices
+    })
+    const cached = [PLUG, LEAK].map((id) => {
+      const accessory = new FakeAccessory(id, `uuid-${id}`)
+      Object.assign(accessory.context, { firmware: '1.00.01', gvDeviceId: id })
+      return accessory
+    })
+    const { log, removed } = await startPlatform({ devices }, { ...ACCOUNT, lanDisable: false }, cached)
+    return {
+      removed: removed.map(accessory => accessory.UUID),
+      warnings: lines(log).filter(line => line.includes('empty device list')),
+    }
+  }
+
+  it('any device keeps the accessories, and says so once', async () => {
+    const { removed, warnings } = await startWith([])
+
+    expect(removed).toEqual([])
+    expect(warnings).toEqual([`%s. ${platformLang.cloudListEmpty(2)}`])
+  })
+
+  it('one device still lets go of that one', async () => {
+    const { removed, warnings } = await startWith(accountDevices().slice(0, 1))
+
+    expect(removed).toEqual([`uuid-${LEAK}`])
+    expect(warnings).toEqual([])
   })
 })
 
