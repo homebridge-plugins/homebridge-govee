@@ -21,6 +21,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(openapi): get states over the api for devices on AWS while the AWS connection is down
 - fix(openapi): keep to the wait after too many requests when a saved device is not set up
 - test: keep the cloud retry tests from failing when the disk is slow
+- chore(deps): dependency updates
 
 ## v11.43.6 (2026-12-29)
 
