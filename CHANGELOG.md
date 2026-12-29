@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.43.4 (Pending Release)
+
+### Changed
+
+- fix(config): keep the sensor of a plug shown as a heater or cooler, so the plug stays in homekit
+
 ## v11.43.3 (2026-12-29)
 
 ### Changed
