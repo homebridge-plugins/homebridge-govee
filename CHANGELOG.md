@@ -10,6 +10,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(ui): show device names, ids and addresses as plain text in the settings page
 - fix(lan): ignore a network scan answer without a normal device id and model
 - fix(sensors): show thermometer readings when only an API key is used
+- fix(appliance): keep a composter or plain fan tile in step with the device
 
 ## v11.43.6 (2026-12-29)
 
