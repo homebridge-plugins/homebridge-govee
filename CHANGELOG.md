@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 ### Changed
 
 - fix(platform): hide private details in the log lines that ask to be reported on github
+- fix(valve): keep trying to turn off a plug shown as a valve when its time is over
 
 ## v11.43.4 (2026-12-29)
 

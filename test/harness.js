@@ -270,6 +270,7 @@ export function makePlatform(overrides = {}) {
           }
         },
       },
+      on: () => {},
       platformAccessory: FakeAccessory,
       updatePlatformAccessories: () => {},
       // The platform keeps its own private list of accessories, so these are
