@@ -13,6 +13,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(appliance): keep a composter or plain fan tile in step with the device
 - fix(heater): put the speed of a heater back when a new speed could not be sent
 - fix(platform): start the local network updates when the AWS server cannot be reached
+- fix(platform): refuse a tap on a saved device that is not connected yet, instead of ignoring it
 
 ## v11.43.6 (2026-12-29)
 

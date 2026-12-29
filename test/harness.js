@@ -71,6 +71,11 @@ class FakeCharacteristic {
     return this
   }
 
+  removeOnSet() {
+    this.setHandler = undefined
+    return this
+  }
+
   setProps(props) {
     Object.assign(this.props, props)
     return this

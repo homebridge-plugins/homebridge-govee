@@ -4,7 +4,9 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makePlatform } from './harness.js'
+import platformLang from '../lib/utils/lang-en.js'
+import { holdTiles, releaseTile } from '../lib/utils/unconnected-tile.js'
+import { FakeAccessory, makePlatform } from './harness.js'
 
 /**
  * Start-up while a part of Govee's cloud cannot be reached.
@@ -232,5 +234,125 @@ describe('the AWS server not being there at start-up', () => {
     answer()
     await new Promise(resolve => setImmediate(resolve))
     expect(instance.refreshAWSInterval).toBeUndefined()
+  })
+})
+
+describe('a saved tile whose device is not connected yet', () => {
+  const noInternet = () => {
+    throw Object.assign(new Error('connect ENETUNREACH'), { code: 'ENETUNREACH', isAxiosError: true })
+  }
+  const wrongPassword = () => {
+    throw new Error('Incorrect password')
+  }
+
+  function savedPlug() {
+    const accessory = new FakeAccessory('Plug', `uuid-${PLUG}`)
+    Object.assign(accessory.context, { gvDeviceId: PLUG, gvModel: 'H5080' })
+    accessory.getService('AccessoryInformation').getCharacteristic('Identify').setProps({
+      perms: ['pw'],
+    })
+    const outlet = accessory.addService('Outlet')
+    const power = outlet.getCharacteristic('On').setProps({
+      perms: ['ev', 'pr', 'pw'],
+    })
+    const inUse = outlet.getCharacteristic('OutletInUse').setProps({
+      perms: ['ev', 'pr'],
+    })
+    const name = outlet.getCharacteristic('ConfiguredName').setProps({
+      perms: ['ev', 'pr', 'pw'],
+    })
+    power.updateValue(true)
+    return { accessory, inUse, name, power }
+  }
+
+  it('refuses a tap while the cloud has not answered yet', async () => {
+    const { accessory, inUse, power } = savedPlug()
+    const { instance, log } = preparePlatform({
+      answer: () => new Promise(() => {}),
+    }, [accessory])
+    instance.pluginSetup()
+
+    // Right away, as the Home app can use the tile from here on
+    expect(() => power.setHandler(false)).toThrow('-70402')
+    expect(power.value).toBe(true)
+    expect(lines(log).some(line => line.includes(platformLang.devNotReady))).toBe(true)
+
+    // Only what can be changed from HomeKit, and never Homebridge's own control
+    expect(inUse.setHandler).toBeUndefined()
+    expect(accessory.getService('AccessoryInformation').getCharacteristic('Identify').setHandler).toBeUndefined()
+  })
+
+  it('refuses a tap without internet, and works once the cloud is back', async () => {
+    const { accessory, name, power } = savedPlug()
+    const govee = { answer: noInternet }
+    const { instance } = preparePlatform({
+      answer: () => govee.answer(),
+    }, [accessory])
+    await instance.pluginSetup()
+    expect(accessory.control).toBeUndefined()
+    expect(() => power.setHandler(false)).toThrow('-70402')
+
+    govee.answer = async () => {}
+    clearTimeout(instance.cloudRetryTimer)
+    await instance.retryCloud()
+
+    const sent = vi.spyOn(instance, 'sendDeviceUpdate').mockImplementation(async () => true)
+    await power.setHandler(false)
+    expect(sent).toHaveBeenCalledOnce()
+    expect(name.setHandler).toBeUndefined()
+  })
+
+  it('refuses a tap when govee does not accept the login', async () => {
+    const { accessory, power } = savedPlug()
+    const { instance } = preparePlatform({ answer: wrongPassword }, [accessory])
+    await instance.pluginSetup()
+
+    expect(accessory.control).toBeUndefined()
+    expect(() => power.setHandler(false)).toThrow('-70402')
+  })
+
+  it('gives a saved Tap-to-Run switch back too', async () => {
+    const accessory = new FakeAccessory('Evening', 'uuid-ttr_1')
+    Object.assign(accessory.context, { gvDeviceId: 'ttr_1', gvModel: 'Tap-to-Run' })
+    const name = accessory.addService('Switch').getCharacteristic('ConfiguredName').setProps({
+      perms: ['pw'],
+    })
+    const { instance } = preparePlatform({ answer: noInternet }, [accessory])
+    const started = instance.pluginSetup()
+    expect(name.setHandler).toBeDefined()
+
+    instance.initialiseTapToRunSwitch({ id: '1', name: 'Evening', actions: [] })
+    expect(accessory.control).toBeDefined()
+    expect(name.setHandler).toBeUndefined()
+    await started
+  })
+
+  it('clears the error of a refused tap after two seconds, or once the device is there', () => {
+    vi.useFakeTimers()
+    try {
+      const { accessory, power } = savedPlug()
+      const update = vi.spyOn(power, 'updateValue')
+      holdTiles(makePlatform(), [accessory])
+
+      expect(() => power.setHandler(false)).toThrow('-70402')
+      expect(update).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(2000)
+      expect(update.mock.calls).toEqual([
+        [true],
+      ])
+
+      expect(() => power.setHandler(false)).toThrow('-70402')
+      releaseTile(accessory)
+      expect(update.mock.calls).toEqual([
+        [true],
+        [true],
+      ])
+
+      // And not again later, when the device can have changed it
+      vi.advanceTimersByTime(5000)
+      expect(update).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
