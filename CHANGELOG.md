@@ -16,6 +16,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - fix(platform): refuse a tap on a saved device that is not connected yet, instead of ignoring it
 - fix(openapi): wait longer before asking again when govee says there were too many requests
 - fix(openapi): ask for states less often with many devices, to stay within govee's daily limit
+- fix(openapi): keep the last known state when govee sends an empty value
 
 ## v11.43.6 (2026-12-29)
 
