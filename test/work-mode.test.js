@@ -167,8 +167,8 @@ describe('finding a mode in the list a device gave', () => {
 })
 
 describe('the small heaters', () => {
-  it.each(['H713C', 'H7130'])('sends and reads the levels the %s lists', async (model) => {
-    const { control, lastMode } = build(model, HEATER)
+  it('sends and reads the levels the heater lists', async () => {
+    const { control, lastMode } = build('H7130', HEATER)
 
     await control.internalSpeedUpdate(66)
     expect(lastMode()).toEqual({ workMode: 1, modeValue: 2 })
@@ -191,7 +191,7 @@ describe('the small heaters', () => {
   })
 
   it('keeps its level when the heater reports another mode', () => {
-    const { control } = build('H713C', HEATER)
+    const { control } = build('H7130', HEATER)
     control.externalUpdate({
       workMode: { workMode: 1, modeValue: 1 },
     })
@@ -205,7 +205,7 @@ describe('the small heaters', () => {
 })
 
 describe('the heater2 models', () => {
-  it.each([
+  describe.each(['H7131', 'H713C'])('the %s', model => it.each([
     [
       25,
       { workMode: 9, modeValue: 0 },
@@ -219,12 +219,12 @@ describe('the heater2 models', () => {
       { workMode: 1, modeValue: 3 },
     ],
   ])('sends level %i over the api', async (level, value) => {
-    const { control, lastMode } = build('H7131', HEATER)
+    const { control, lastMode } = build(model, HEATER)
 
     await control.internalSpeedUpdate(level)
 
     expect(lastMode()).toEqual(value)
-  })
+  }))
 
   it('sends the auto mode the heater lists', () => {
     const { control } = build('H7131', HEATER)

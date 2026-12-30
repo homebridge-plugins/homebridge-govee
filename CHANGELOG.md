@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 
 - fix(heater): ignore the saved settings of modes that a heater is not using (#1440)
 - fix(heater): remove the old fan tile of a heater that now has a full heater tile (#1440)
+- fix(h713c): read and control the heater in the same way as the h7131 (#1440)
 
 ## v11.43.7 (2026-12-29)
 
