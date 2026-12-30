@@ -2,7 +2,7 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
-## v11.43.8 (Pending Release)
+## v11.43.8 (2026-12-30)
 
 ### Changed
 
