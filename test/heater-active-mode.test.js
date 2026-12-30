@@ -19,9 +19,14 @@ const ACTIVE_AUTO = 'qgUAAwGXcAAAAAAAAAAAAAAAAEo='
 const SAVED_HIGH = 'qgUBAwAAAAAAAAAAAAAAAAAAAK0='
 const SAVED_AUTO = 'qgUDAJdwAAAAAAAAAAAAAAAAAEs='
 
+// The three messages from the same owner's next report, with the heater on low.
+// The saved auto setting has a 01 here that it does not have on auto
+const ACTIVE_LEVEL = 'qgUAAQEAAAAAAAAAAAAAAAAAAK8='
+const SAVED_LOW = 'qgUBAQAAAAAAAAAAAAAAAAAAAK8='
+const SAVED_AUTO_ON_LOW = 'qgUDAZdwAAAAAAAAAAAAAAAAAEo='
+
 // The same kind of message for the other modes. No owner has sent these yet, so
 // they follow the numbers the modes have in their own messages
-const ACTIVE_LEVEL = frame(0x00, 0x01)
 const ACTIVE_FAN = frame(0x00, 0x09)
 const SAVED_FAN = frame(0x09)
 const ACTIVE_UNKNOWN = frame(0x00, 0x07)
@@ -55,6 +60,9 @@ describe('a heater that says which mode is active', () => {
     expect(frame(0x00, 0x03, 0x01, 0x97, 0x70)).toBe(ACTIVE_AUTO)
     expect(frame(0x01, 0x03)).toBe(SAVED_HIGH)
     expect(frame(0x03, 0x00, 0x97, 0x70)).toBe(SAVED_AUTO)
+    expect(frame(0x00, 0x01, 0x01)).toBe(ACTIVE_LEVEL)
+    expect(frame(0x01, 0x01)).toBe(SAVED_LOW)
+    expect(frame(0x03, 0x01, 0x97, 0x70)).toBe(SAVED_AUTO_ON_LOW)
   })
 
   it('stays on auto, and says so once, however often it is checked', () => {
@@ -70,15 +78,15 @@ describe('a heater that says which mode is active', () => {
     expect(fan()).toEqual({ on: false, speed: 0 })
   })
 
-  it('shows its level while a level is active', () => {
+  it('shows low while the heater is on low, and says so once', () => {
     const { control, fan, modesLogged, report } = buildHeater()
 
-    report([ACTIVE_LEVEL, SAVED_HIGH, SAVED_AUTO])
-    report([ACTIVE_LEVEL, SAVED_HIGH, SAVED_AUTO])
+    report([ACTIVE_LEVEL, SAVED_LOW, SAVED_AUTO_ON_LOW])
+    report([ACTIVE_LEVEL, SAVED_LOW, SAVED_AUTO_ON_LOW])
 
-    expect(modesLogged()).toEqual(['current mode [high]'])
-    expect(control.cacheMode).toBe('high')
-    expect(fan()).toEqual({ on: true, speed: 100 })
+    expect(modesLogged()).toEqual(['current mode [low]'])
+    expect(control.cacheMode).toBe('low')
+    expect(fan()).toEqual({ on: true, speed: 50 })
   })
 
   it('shows fan only while that is active', () => {
@@ -95,19 +103,19 @@ describe('a heater that says which mode is active', () => {
 
     report([
       ACTIVE_LEVEL,
-      SAVED_HIGH,
-      SAVED_AUTO,
+      SAVED_LOW,
+      SAVED_AUTO_ON_LOW,
       SAVED_FAN,
     ])
 
-    expect(control.cacheMode).toBe('high')
+    expect(control.cacheMode).toBe('low')
   })
 
   it.each([
     [
       'active mode last',
-      [SAVED_AUTO, SAVED_HIGH, ACTIVE_LEVEL],
-      'high',
+      [SAVED_AUTO_ON_LOW, SAVED_LOW, ACTIVE_LEVEL],
+      'low',
     ],
     [
       'active mode in the middle',
@@ -121,7 +129,7 @@ describe('a heater that says which mode is active', () => {
     ],
   ])('reads the messages in any order: %s', (_name, commands, mode) => {
     const { modesLogged, control, report } = buildHeater()
-    control.cacheMode = 'low'
+    control.cacheMode = 'medium'
 
     report(commands)
 
@@ -153,22 +161,23 @@ describe('a heater that says which mode is active', () => {
 
   it('does not ask for a report of the active mode message itself', () => {
     const { accessory, report } = buildHeater()
+    const before = accessory.logDebug.messages()
 
     report([ACTIVE_AUTO, SAVED_HIGH, SAVED_AUTO])
-    report([ACTIVE_LEVEL, SAVED_HIGH, SAVED_AUTO])
+    report([ACTIVE_LEVEL, SAVED_LOW, SAVED_AUTO_ON_LOW])
 
-    expect(accessory.logDebug.messages()).toEqual([])
+    expect(accessory.logDebug.messages()).toEqual(before)
   })
 
   it('reads a new target temperature without leaving the level it runs at', () => {
     const { control, fan, modesLogged, report } = buildHeater()
-    report([ACTIVE_LEVEL, SAVED_HIGH, SAVED_AUTO])
+    report([ACTIVE_LEVEL, SAVED_LOW, SAVED_AUTO_ON_LOW])
 
-    report([ACTIVE_LEVEL, SAVED_HIGH, SAVED_AUTO], { setTemperature: 7700 })
+    report([ACTIVE_LEVEL, SAVED_LOW, SAVED_AUTO_ON_LOW], { setTemperature: 7700 })
 
     expect(control.cacheTarg).toBe(25)
-    expect(fan()).toEqual({ on: true, speed: 100 })
-    expect(modesLogged()).toEqual(['current mode [high]'])
+    expect(fan()).toEqual({ on: true, speed: 50 })
+    expect(modesLogged()).toEqual(['current mode [low]'])
   })
 })
 

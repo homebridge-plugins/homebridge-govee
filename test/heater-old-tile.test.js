@@ -21,19 +21,23 @@ function moveToHeater2(from, model) {
   return accessory.services.map(service => service.type).sort()
 }
 
-const HEATER2_TILES = [
-  'AccessoryInformation',
-  'Fan',
-  'HeaterCooler',
-  'Lightbulb',
-]
+// The H713C has no night light, so it gets no light tile
+const HEATER2_TILES = {
+  H713B: [
+    'AccessoryInformation',
+    'Fan',
+    'HeaterCooler',
+    'Lightbulb',
+  ],
+  H713C: ['AccessoryInformation', 'Fan', 'HeaterCooler'],
+}
 
 describe('a heater whose model moves to the heater2 models', () => {
   it.each(['H713B', 'H713C'])('loses the plain fan tile an %s had without temperature reporting', (model) => {
-    expect(moveToHeater2(deviceHeater1A, model)).toEqual(HEATER2_TILES)
+    expect(moveToHeater2(deviceHeater1A, model)).toEqual(HEATER2_TILES[model])
   })
 
   it('keeps the heater and fan tiles it had with temperature reporting', () => {
-    expect(moveToHeater2(deviceHeater1B, 'H713C')).toEqual(HEATER2_TILES)
+    expect(moveToHeater2(deviceHeater1B, 'H713C')).toEqual(HEATER2_TILES.H713C)
   })
 })

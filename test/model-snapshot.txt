@@ -4592,11 +4592,6 @@ H713C (heater2)
     LockPhysicalControls
     SwingMode
     TargetHeaterCoolerState  [maxValue=1, minValue=1, validValues=[1]]
-  service: Lightbulb
-    Brightness
-    Hue
-    On
-    Saturation
 
 H713E (heater1)
   handler: deviceHeater1A
