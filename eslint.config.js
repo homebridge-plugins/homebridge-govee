@@ -44,7 +44,7 @@ export default antfu(
         { caughtErrors: 'none' },
       ],
     },
-    typescript: false,
+    typescript: true,
   },
   {
     files: ['**/*.md'],

@@ -2,11 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
-## v11.43.9 (Pending Release)
+## v11.44.0 (Pending Release)
 
 ### Changed
 
 - chore(github): let Dependabot check for updates once a month, with small updates together
+- feat(ui): use the shared settings page, and really remove devices with the remove buttons
 
 ## v11.43.8 (2026-12-30)
 

@@ -4,3 +4,6 @@
 node_modules
 .idea
 docs
+
+# the settings page, made by `npm run build`
+lib/homebridge-ui/public
