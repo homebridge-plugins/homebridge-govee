@@ -62,8 +62,8 @@ describe('my devices', () => {
       'Bluetooth Name': 'Govee_H6008_F1',
       'Bluetooth Supported': 'Yes',
       'Firmware Version': '1.02.03',
-      'Govee Device ID': 'AA:BB:CC:DD:EE:FF:00:01',
-      'Govee Model': 'H6008',
+      'Device ID': 'AA:BB:CC:DD:EE:FF:00:01',
+      'Model': 'H6008',
       'Hardware Version': '3.01.01',
       'IP Address': '192.0.2.10',
       'Kelvin Range': '2000K - 9000K',
@@ -78,21 +78,22 @@ describe('my devices', () => {
       'AWS Supported': 'No',
       'Bluetooth Supported': 'No',
       'Firmware Version': 'N/A',
-      'Govee Device ID': 'AA:BB:CC:DD:EE:FF:00:03',
-      'Govee Model': 'H7131',
+      'Device ID': 'AA:BB:CC:DD:EE:FF:00:03',
+      'Model': 'H7131',
       'Hardware Version': 'N/A',
       'Humidity Range': '40% - 80%',
+      'IP Address': 'N/A',
       'LAN Supported': 'No',
       'OpenAPI Supported': 'No',
       'Temperature Range': '5°C - 30°C',
     })
-    expect(text()).toContain('Active connections: LAN (1), AWS (2), OpenAPI (1)')
+    expect(text()).toContain('Active Connections: LAN (1), AWS (2), OpenAPI (1)')
   })
 
   it('leaves out the Tap-to-Run switches', async () => {
     const { page, text } = await openDevices()
     expect(page.findAll('option').map(option => option.text())).toEqual(['Heater', 'Lamp', 'Strip'])
-    expect(text()).toContain('Total devices: 3')
+    expect(text()).toContain('Total Devices: 3')
   })
 
   it.each([
@@ -193,8 +194,7 @@ describe('my devices', () => {
     await click('Turn Off LAN Control')
     expect(setLan).toHaveBeenLastCalledWith({ deviceId: 'AA:BB:CC:DD:EE:FF:00:01', enable: false })
     expect(text()).toContain('LAN Control is off.')
-    expect(rows()).toMatchObject({ 'LAN Supported': 'No' })
-    expect(rows()).not.toHaveProperty('IP Address')
+    expect(rows()).toMatchObject({ 'IP Address': 'N/A', 'LAN Supported': 'No' })
 
     await click('Turn On LAN Control')
     expect(setLan).toHaveBeenLastCalledWith({ deviceId: 'AA:BB:CC:DD:EE:FF:00:01', enable: true })
@@ -236,8 +236,8 @@ describe('the scene picker', () => {
     return {
       ...opened,
       go,
-      names: () => rows().map(x => x.find('.switch').text()),
-      ticked: () => rows().filter(x => x.find('input').element.checked).map(x => x.find('.switch').text()),
+      names: () => rows().map(x => x.find('.uk-check').text()),
+      ticked: () => rows().filter(x => x.find('input').element.checked).map(x => x.find('.uk-check').text()),
       tick: async (name: string, on = true) => {
         await row(name).find('input').setValue(on)
         await flushPromises()

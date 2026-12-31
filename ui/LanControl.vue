@@ -82,11 +82,11 @@ onMounted(async () => {
     :text="isOn
       ? 'Disable LAN Control on this light via AWS.'
       : 'Enable LAN Control on this light via AWS (opens local UDP control on your network).'"
-    :button-text="isBusy ? '...' : isOn ? 'Turn Off' : 'Turn On'"
+    :button-text="isBusy ? '…' : isOn ? 'Turn Off' : 'Turn On'"
     :disabled="isBusy || answers[id]?.unsupported"
     @run="toggle"
   >
-    <div v-if="answers[id]?.message" class="small mt-1" role="status">
+    <div v-if="answers[id]?.message" class="uk-hint" role="status">
       {{ answers[id].message }}
     </div>
   </ActionRow>

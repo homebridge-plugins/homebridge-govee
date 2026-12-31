@@ -2,20 +2,7 @@
 /** Chooses which scenes of a light are in Apple Home. The rules are in scene-picker-state.js, and this only shows them. */
 import type { Device, PluginConfig } from '@bwp91/plugin-ui-kit'
 
-import {
-  addEntry,
-  changeConfig,
-  errorText,
-  findEntry,
-  getHost,
-  NO_CHANGE,
-  readConfig,
-  removeEntry,
-  request,
-  SelectBox,
-  showError,
-  withSpinner,
-} from '@bwp91/plugin-ui-kit'
+import { addEntry, ButtonRow, changeConfig, CheckBox, EmptyText, errorText, findEntry, FormField, getHost, NO_CHANGE, readConfig, removeEntry, request, SelectBox, showError, StateBadge, withSpinner } from '@bwp91/plugin-ui-kit'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 import { deviceConfig } from './devices.js'
@@ -336,9 +323,10 @@ async function open(): Promise<void> {
   }
 }
 
-function badge(scene: Scene): string {
-  return ({ tapToRun: 'bg-primary badge-primary', unmatched: 'text-bg-warning badge-warning' } as Record<string, string>)[scene.source]
-    ?? 'text-bg-secondary badge-secondary'
+function badgeKind(scene: Scene) {
+  return scene.source === 'unmatched'
+    ? 'warning'
+    : 'plain'
 }
 
 watch(() => props.active, active => active && open(), { immediate: true })
@@ -346,128 +334,92 @@ watch(() => props.active, active => active && open(), { immediate: true })
 
 <template>
   <div>
-    <div class="mb-3">
-      <label class="mb-1"><strong>Light</strong></label>
+    <FormField v-slot="{ id }" label="Light" :hint="status">
       <SelectBox
+        :id="id"
         v-model="lightId"
         label="Light"
         :options="lights.map(x => ({ text: x.name, value: x.deviceId }))"
         empty="No Scene-Capable Lights Found"
         @change="openLight()"
       />
-      <div class="uk-muted small mt-1" role="status">
-        {{ status }}
-      </div>
-    </div>
-    <div class="d-flex flex-wrap align-items-center tools mb-2">
-      <input v-model="search" type="search" class="form-control search" placeholder="Search scenes..." aria-label="Search scenes">
-      <div class="category">
+    </FormField>
+    <div class="uk-fields">
+      <FormField v-slot="{ id }" label="Search">
+        <input :id="id" v-model="search" type="search" class="form-control" placeholder="Search scenes…" aria-label="Search scenes">
+      </FormField>
+      <FormField v-slot="{ id }" label="Category">
         <SelectBox
+          :id="id"
           v-model="category"
           label="Filter by category"
           :options="[{ text: 'All categories', value: '' }, ...categories.map(name => ({ text: name, value: name }))]"
         />
-      </div>
-      <label class="hb-uix-switch switch small text-nowrap">
-        <input v-model="isSelectedOnly" type="checkbox">
-        <span class="hb-uix-slider hb-uix-round" />
-        Selected only
-      </label>
+      </FormField>
     </div>
-    <div class="d-flex flex-wrap justify-content-between align-items-center tools mb-2">
-      <div class="small uk-muted" aria-live="polite">
+    <div class="uk-row">
+      <CheckBox v-model="isSelectedOnly" label="Selected only" />
+      <div class="uk-hint" aria-live="polite">
         {{ summary }}
       </div>
-      <div class="d-flex tools buttons">
-        <button type="button" class="btn btn-sm btn-primary m-0" :disabled="!isReady || !visible.length" @click="toggleVisible">
-          {{ areAllVisibleChecked ? 'Unselect Visible' : 'Select Visible' }}
-        </button>
-        <button type="button" class="btn btn-sm btn-primary m-0" :disabled="!isReady || !savedNames.length" @click="clear">
-          Clear
-        </button>
-        <button type="button" class="btn btn-sm btn-primary m-0" title="Reload scenes" aria-label="Reload scenes" @click="openLight(true)">
-          <i aria-hidden="true" class="fas fa-sync-alt" />
-        </button>
-      </div>
     </div>
-    <div class="list-group scenes">
-      <div v-if="!visible.length" class="list-group-item text-center uk-muted small">
-        {{ emptyText }}
-      </div>
-      <label
-        v-for="scene in visible"
-        :key="`${scene.source} ${scene.name}`"
-        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3 mb-0 tools scene"
-      >
-        <span class="hb-uix-switch switch text-break">
-          <input type="checkbox" :disabled="!isReady" :checked="isChecked(scene)" @change="toggle(scene, $event.target as HTMLInputElement)">
-          <span class="hb-uix-slider hb-uix-round" />
-          {{ scene.name }}
-        </span>
-        <span class="d-flex flex-wrap justify-content-end align-items-center tools badges">
-          <span
-            v-if="sharedNames.has(scene.name.trim().toLowerCase())"
-            class="badge rounded-pill text-bg-light badge-light"
-            title="Allowlist matches by name — applies to both Built-in and Tap-to-Run while both sources are enabled."
-          >Shared name</span>
-          <span
-            v-if="scene.transport === 'lan'"
-            class="badge rounded-pill text-bg-success badge-success"
-            title="Sent over your home network first, and through the cloud if that does not work."
-          >LAN</span>
-          <span class="badge rounded-pill" :class="badge(scene)">{{ scene.category }}</span>
-        </span>
-      </label>
-    </div>
-    <div class="uk-muted small mt-2">
+    <ButtonRow>
+      <button type="button" class="btn btn-primary" :disabled="!isReady || !visible.length" @click="toggleVisible">
+        {{ areAllVisibleChecked ? 'Unselect Visible' : 'Select Visible' }}
+      </button>
+      <button type="button" class="btn btn-elegant" :disabled="!isReady || !savedNames.length" @click="clear">
+        Clear
+      </button>
+      <button type="button" class="btn btn-elegant" title="Reload scenes" aria-label="Reload scenes" @click="openLight(true)">
+        <i aria-hidden="true" class="fas fa-sync-alt" />
+      </button>
+    </ButtonRow>
+    <EmptyText v-if="!visible.length">
+      {{ emptyText }}
+    </EmptyText>
+    <ul v-else class="list-group scenes">
+      <li v-for="scene in visible" :key="`${scene.source} ${scene.name}`" class="list-group-item">
+        <label class="uk-row scene">
+          <span class="hb-uix-switch uk-check">
+            <input type="checkbox" :disabled="!isReady" :checked="isChecked(scene)" @change="toggle(scene, $event.target as HTMLInputElement)">
+            <span class="hb-uix-slider hb-uix-round" />
+            {{ scene.name }}
+          </span>
+          <span class="uk-aside badges">
+            <StateBadge
+              v-if="sharedNames.has(scene.name.trim().toLowerCase())"
+              title="Allowlist matches by name — applies to both Built-in and Tap-to-Run while both sources are enabled."
+            >Shared name</StateBadge>
+            <StateBadge
+              v-if="scene.transport === 'lan'"
+              kind="good"
+              title="Sent over your home network first, and through the cloud if that does not work."
+            >LAN</StateBadge>
+            <StateBadge :kind="badgeKind(scene)">{{ scene.category }}</StateBadge>
+          </span>
+        </label>
+      </li>
+    </ul>
+    <p class="uk-hint uk-empty">
       Tick the scenes you want in Apple Home, then press <strong>Save</strong>. Ticking a scene turns on
       <strong>Scene Selector</strong> for this light. Leave everything unticked to show every scene.
-    </div>
+    </p>
   </div>
 </template>
 
 <style scoped>
-.tools {
-  gap: 0.5rem;
-}
-.search {
-  flex: 1 1 14rem;
-  width: auto;
-}
-.category {
-  flex: 1 0 11rem;
-}
 .scenes {
   max-height: 440px;
   overflow-y: auto;
 }
 .scene {
   cursor: pointer;
+  margin-bottom: 0;
 }
 .badges {
-  flex-shrink: 0;
-}
-.switch {
-  line-height: 25px;
-  margin-bottom: 0;
-  min-height: 25px;
-}
-@media (min-width: 768px) {
-  .category {
-    flex-grow: 0;
-  }
-}
-@media (max-width: 575.98px) {
-  .buttons {
-    width: 100%;
-  }
-  .buttons .btn {
-    flex: 1 1 auto;
-  }
-}
-/* The colour of Bootstrap for a line under the mouse is almost white */
-:global(.dark-mode .scenes .list-group-item-action:hover) {
-  background-color: #3d3d3d;
-  color: #eee;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
 }
 </style>
