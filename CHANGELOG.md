@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.43.9 (Pending Release)
+
+### Changed
+
+- chore(github): let Dependabot check for updates once a month, with small updates together
+
 ## v11.43.8 (2026-12-30)
 
 ### Changed

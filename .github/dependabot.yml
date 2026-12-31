@@ -1,11 +1,26 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://help.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Dependabot looks for package updates once a month. Security updates do not
+# wait for this: they are switched on in the settings of the repository.
+#
+# All options: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
 updates:
-  - package-ecosystem: npm # See documentation for possible values
-    directory: / # Location of package manifests
+  # Small updates come together in one pull request. A major version gets its own.
+  - package-ecosystem: npm
+    directory: /
     schedule:
-      interval: daily
+      interval: monthly
+    groups:
+      small-updates:
+        update-types:
+          - minor
+          - patch
+
+  # The actions that the workflows use, such as actions/checkout.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
