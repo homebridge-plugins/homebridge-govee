@@ -15,6 +15,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - chore(github): use the default code scanning of github, without a workflow file
 - chore(lint): turn off three old rules for vue files
 - feat(purifier): add auto mode, and optional sleep and turbo switches, to the h7129 (#1441)
+- chore(deps): dependency updates
 
 ## v11.43.8 (2026-12-30)
 
