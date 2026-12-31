@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 
 - chore(github): let Dependabot check for updates once a month, with small updates together
 - feat(ui): use the shared settings page, and really remove devices with the remove buttons
+- fix: reconcile reported light brightness after optimistic writes (#1371) (@Dojutsu)
 
 ## v11.43.8 (2026-12-30)
 
