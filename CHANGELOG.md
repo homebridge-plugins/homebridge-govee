@@ -10,6 +10,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(ui): use the shared settings page, and really remove devices with the remove buttons
 - fix: reconcile reported light brightness after optimistic writes (#1371) (@Dojutsu)
 - feat(lights): send OpenAPI scene selector commands LAN-first when LAN is available (#1433) (@ethanjnrg)
+- chore: remove eslint and globals, which nothing uses directly
 
 ## v11.43.8 (2026-12-30)
 

@@ -79,8 +79,6 @@
     "@antfu/eslint-config": "^11.0.0",
     "@bwp91/plugin-ui-kit": "^1.0.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
-    "globals": "^17.15.1",
     "vitest": "^5.1.2"
   },
   "allowScripts": {
