@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-govee` will be documented in this file.
 
+## v11.44.0 (Pending Release)
+
+### Changed
+
+- feat(ui): use the shared settings page, and really remove devices with the remove buttons
+
 ## v11.43.8 (2026-12-30)
 
 ### Changed

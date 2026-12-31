@@ -1,0 +1,4 @@
+{
+  "extends": "@bwp91/plugin-ui-kit/tsconfig.json",
+  "include": [".", "../node_modules/@bwp91/plugin-ui-kit/src/env.d.ts"]
+}

@@ -57,7 +57,10 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test-coverage": "npm run test -- --coverage",
-    "changelog:sync": "node .github/scripts/sync-changelog.mjs"
+    "changelog:sync": "node .github/scripts/sync-changelog.mjs",
+    "build": "ui-kit check && ui-kit build",
+    "prepublishOnly": "npm run lint && npm run build",
+    "ui:preview": "ui-kit preview"
   },
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",
@@ -74,6 +77,7 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^11.0.0",
+    "@bwp91/plugin-ui-kit": "^1.0.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",

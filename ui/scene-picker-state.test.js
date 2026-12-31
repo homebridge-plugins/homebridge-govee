@@ -1,8 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-
-import { Linter } from 'eslint'
-import globals from 'globals'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -17,7 +12,7 @@ import {
   summarizeSceneSelection,
   toggleSceneSelection,
   toggleVisibleScenes,
-} from './public/scene-picker-state.js'
+} from './scene-picker-state.js'
 
 const DEV_A = 'AA:BB:CC:DD:EE:FF:00:01'
 
@@ -421,18 +416,6 @@ describe('scene-picker UI state helper (#1420)', () => {
     expect(entry.sceneSelectorScenes).toEqual(['Aurora'])
   })
 
-  it('does not self-await saveChain inside the save error recovery handler in index.html', () => {
-    const html = readFileSync(
-      fileURLToPath(new URL('./public/index.html', import.meta.url)),
-      'utf8',
-    )
-    const catchIdx = html.indexOf('sceneState.saveChain = sceneState.saveChain.then(run, run).catch(')
-    expect(catchIdx).toBeGreaterThan(-1)
-    const catchBlock = html.slice(catchIdx, catchIdx + 700)
-    expect(catchBlock).toContain('readDeviceConfig(deviceId)')
-    expect(catchBlock).not.toContain('readDeviceState(')
-  })
-
   it('ticks nothing when both scene switches are off, so ticking a Tap-to-Run leaves sceneSelector off', () => {
     const catalog = [
       { name: 'Aurora', category: 'Natural', source: 'lightScene' },
@@ -468,66 +451,5 @@ describe('scene-picker UI state helper (#1420)', () => {
     })
     expect(entry.sceneSelectorTapToRun).toBe(true)
     expect(entry.sceneSelector).toBeUndefined()
-  })
-
-  it('uses no undefined names in the settings page script, so ticking a scene does not throw', () => {
-    const html = readFileSync(
-      fileURLToPath(new URL('./public/index.html', import.meta.url)),
-      'utf8',
-    )
-    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
-    // The page sets some globals by plain assignment, and the browser exposes element ids
-    const known = new Set([
-      ...[
-        ...script.matchAll(/^\s*(\w+) = /gm),
-      ].map(m => m[1]),
-      ...[
-        ...html.matchAll(/ id="(\w+)"/g),
-      ].map(m => m[1]),
-    ])
-    const undefinedNames = new Linter()
-      .verify(script, {
-        languageOptions: {
-          ecmaVersion: 'latest',
-          sourceType: 'script',
-          globals: { ...globals.browser, homebridge: 'readonly' },
-        },
-        rules: { 'no-undef': 'error' },
-      })
-      .map(m => m.message.match(/'(\w+)'/)?.[1] ?? m.message)
-      .filter(name => !known.has(name))
-    expect(undefinedNames).toEqual([])
-  })
-
-  it('uses badge classes the Homebridge UI styles, so scene categories are visible', () => {
-    // The UI hands plugin pages its Bootstrap 5 styles plus its own badge-primary.
-    // Bootstrap 4's badge-secondary, badge-pill and badge-light are not in it, so
-    // those badges rendered as white text on no background
-    const html = readFileSync(
-      fileURLToPath(new URL('./public/index.html', import.meta.url)),
-      'utf8',
-    )
-    expect(html.match(/\bbadge-(?!primary\b)[a-z]+/g) ?? []).toEqual([])
-  })
-
-  it('lays out the scene picker without a grid row, so it does not overflow the settings window', () => {
-    // A Bootstrap .row has negative side margins, which pushed the page 4px
-    // wider than the window and gave the settings window a sideways scrollbar
-    const html = readFileSync(
-      fileURLToPath(new URL('./public/index.html', import.meta.url)),
-      'utf8',
-    )
-    const scenes = html.slice(html.indexOf('<div id="pageScenes"'), html.indexOf('<div id="pageSupport"'))
-    expect(scenes).not.toMatch(/class="[^"]*\brow\b/)
-  })
-
-  it('gives scene rows a dark hover colour in dark mode', () => {
-    // Bootstrap's hover colour is near-white, which flashed against the dark rows
-    const html = readFileSync(
-      fileURLToPath(new URL('./public/index.html', import.meta.url)),
-      'utf8',
-    )
-    const dark = html.slice(html.indexOf('.dark-mode {'), html.indexOf('</style>'))
-    expect(dark).toMatch(/--bs-list-group-action-hover-bg: #3d3d3d/)
   })
 })
