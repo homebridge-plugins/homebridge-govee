@@ -1455,6 +1455,22 @@
               "condition": {
                 "functionBody": "return (model.purifierDevices && model.purifierDevices[arrayIndices] && model.purifierDevices[arrayIndices].deviceId && model.purifierDevices[arrayIndices].deviceId.length === 23);"
               }
+            },
+            "showSleepMode": {
+              "title": "Show Sleep Mode Switch",
+              "type": "boolean",
+              "description": "If true, an extra switch puts the purifier into sleep mode. Setting a speed turns it off again. Currently for the H7129.",
+              "condition": {
+                "functionBody": "return (model.purifierDevices && model.purifierDevices[arrayIndices] && model.purifierDevices[arrayIndices].deviceId && model.purifierDevices[arrayIndices].deviceId.length === 23 && !model.purifierDevices[arrayIndices].ignoreDevice);"
+              }
+            },
+            "showTurboMode": {
+              "title": "Show Turbo Mode Switch",
+              "type": "boolean",
+              "description": "If true, an extra switch puts the purifier into turbo mode. Setting a speed turns it off again. Currently for the H7129.",
+              "condition": {
+                "functionBody": "return (model.purifierDevices && model.purifierDevices[arrayIndices] && model.purifierDevices[arrayIndices].deviceId && model.purifierDevices[arrayIndices].deviceId.length === 23 && !model.purifierDevices[arrayIndices].ignoreDevice);"
+              }
             }
           }
         }
@@ -1894,7 +1910,9 @@
           "items": [
             "purifierDevices[].label",
             "purifierDevices[].deviceId",
-            "purifierDevices[].ignoreDevice"
+            "purifierDevices[].ignoreDevice",
+            "purifierDevices[].showSleepMode",
+            "purifierDevices[].showTurboMode"
           ]
         }
       ]

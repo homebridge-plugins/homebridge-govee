@@ -4439,7 +4439,7 @@ H7129 (purifier)
     DisplayLight
     LockPhysicalControls
     RotationSpeed  [minStep=33, validValues=[0,33,66,99]]
-    TargetAirPurifierState  [validValues=[0]]
+    TargetAirPurifierState  [validValues=[0,1]]
 
 H712C (purifier)
   handler: devicePurifierH7126
