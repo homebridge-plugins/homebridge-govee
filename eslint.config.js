@@ -43,6 +43,10 @@ export default antfu(
         'error',
         { caughtErrors: 'none' },
       ],
+      // These three only wrap old rules of @stylistic, which print a warning on each run
+      'vue/array-bracket-spacing': 'off',
+      'vue/object-curly-spacing': 'off',
+      'vue/object-property-newline': 'off',
     },
     typescript: true,
   },
