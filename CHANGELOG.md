@@ -12,6 +12,7 @@ All notable changes to `@homebridge-plugins/homebridge-govee` will be documented
 - feat(lights): send OpenAPI scene selector commands LAN-first when LAN is available (#1433) (@ethanjnrg)
 - chore: remove eslint and globals, which nothing uses directly
 - fix(ui): give the settings page the same look as in the other plugins
+- chore(github): use the default code scanning of github, without a workflow file
 
 ## v11.43.8 (2026-12-30)
 
